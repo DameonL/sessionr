@@ -2748,53 +2748,119 @@ a.stat:hover {
   font-weight: 600;
 }
 
-.sheet-music .abcjs-note.fb-note-shifted {
+.sheet-music .abcjs-note.fb-note-reach {
+  fill: var(--rust);
+}
+
+.sheet-music .abcjs-note.fb-note-outside {
   fill: var(--brand-2);
 }
 
-.sheet-music .abcjs-note.fb-note-reach {
-  fill: var(--rust);
+.sheet-music .abcjs-note.fb-note-unplayable {
+  fill: var(--danger);
 }
 
 .sheet-music .abcjs-note.highlight {
   fill: var(--accent);
 }
 
-.fb-staff-fret {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8px;
+.fb-hand-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.fb-hand-readout {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 0.35rem;
+  white-space: nowrap;
+}
+
+.fb-fret-num-clickable {
+  cursor: pointer;
+}
+
+.fb-fret-num-clickable:hover {
+  fill: var(--accent);
   font-weight: 700;
-  fill: var(--sheet-ink);
 }
 
-.fb-staff-finger {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8px;
-  fill: var(--muted);
-}
-
-.fb-staff-shifted {
-  fill: var(--brand-2);
-}
-
-.fb-staff-reach {
-  fill: var(--rust);
-}
-
-.fb-staff-bracket {
-  fill: none;
+.fb-ghost-dot.fb-ghost-outside {
+  fill: var(--brand-2-soft);
   stroke: var(--brand-2);
-  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
 }
 
-.fb-staff-shift-label {
+.fb-active-dot.fb-active-outside {
   fill: var(--brand-2);
-  font-size: 9.5px;
-  font-weight: 700;
+  stroke: var(--surface);
 }
 
-.fb-staff-reach-label {
-  fill: var(--rust);
-  font-size: 9px;
-  font-weight: 700;
+.fb-active-text.fb-active-text-outside {
+  fill: var(--on-accent);
+}
+
+.fb-dot-outside {
+  background: var(--brand-2);
+}
+
+.fb-spot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fb-spot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.fb-spot-chip.in-pos {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.fb-spot-chip.reach {
+  border-color: var(--rust);
+  background: var(--rust-soft);
+}
+
+.fb-spot-chip.outside {
+  border-color: var(--brand-2);
+  background: var(--brand-2-soft);
+  cursor: pointer;
+}
+
+.fb-spot-chip.outside:hover {
+  filter: brightness(0.95);
+}
+
+.fb-bar-toggle {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.fb-bar-toggle input[type='checkbox'] {
+  width: auto;
+  margin: 0;
 }

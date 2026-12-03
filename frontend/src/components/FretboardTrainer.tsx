@@ -18,11 +18,14 @@ import {
   type CustomTuningConfig,
   type FingerCount,
   type OctaveAlignmentMode,
-  type ShiftSensitivity,
   type SpanMode,
 } from '../services/fretboardInstruments'
-import { mapTuneToFretboard, type MappedNote, type PositionSegment } from '../services/fretboardMapper'
-import { annotateSheetMusicSvg } from '../services/fretboardStaffOverlay'
+import {
+  evaluateTuneForHandPosition,
+  type AccessiblePosition,
+  type EvaluatedNote,
+} from '../services/fretboardMapper'
+import { annotateSheetMusicReachability } from '../services/fretboardStaffOverlay'
 import { extractNotesFromVisualObj, type ParsedFretboardTune } from '../services/fretboardTune'
 import { spellMidiNote } from '../services/noteSpelling'
 import { midiToNoteName } from '../services/pitchDetector'
@@ -42,8 +45,8 @@ interface FretboardPrefs {
   customTuning: CustomTuningConfig
   fingers: FingerCount
   comfortSpanOverride: number | null
-  shiftSensitivity: ShiftSensitivity
   octaveAlignment: OctaveAlignmentMode
+  showBarContext: boolean
 }
 
 const PREFS_STORAGE_KEY = 'sessionapp.fretboard-prefs'
@@ -54,8 +57,8 @@ const DEFAULT_PREFS: FretboardPrefs = {
   customTuning: DEFAULT_CUSTOM_TUNING,
   fingers: 4,
   comfortSpanOverride: null,
-  shiftSensitivity: 'balanced',
   octaveAlignment: 'auto',
+  showBarContext: true,
 }
 
 function loadPrefs(): FretboardPrefs {
@@ -133,6 +136,16 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
   const effectiveComfortSpan =
     prefs.comfortSpanOverride !== null ? clampComfortSpan(prefs.comfortSpanOverride) : defaultComfortSpan
 
+  const maxHandPosition = Math.max(1, instrument.fretCount - effectiveComfortSpan)
+  const [handPosition, setHandPosition] = useState(() => instrument.basePositionFret)
+
+  // Reset hand position to Position 1 when switching instruments or tunings
+  useEffect(() => {
+    setHandPosition(instrument.basePositionFret)
+  }, [instrument.id, prefs.tuningId, instrument.basePositionFret])
+
+  const clampedHandPosition = Math.max(1, Math.min(maxHandPosition, handPosition))
+
   const autoOctaveShift = useMemo(
     () =>
       suggestOctaveShift(
@@ -146,46 +159,38 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
   const effectiveOctaveShift =
     prefs.octaveAlignment === 'auto' ? autoOctaveShift : Number(prefs.octaveAlignment)
 
-  const mapped = useMemo(
+  const evaluation = useMemo(
     () =>
-      mapTuneToFretboard(parsedTune.notes, {
+      evaluateTuneForHandPosition(parsedTune.notes, {
         instrument,
+        handPosition: clampedHandPosition,
         fingers: prefs.fingers,
         comfortSpan: effectiveComfortSpan,
-        shiftSensitivity: prefs.shiftSensitivity,
         octaveShift: effectiveOctaveShift,
       }),
     [
       parsedTune.notes,
       instrument,
+      clampedHandPosition,
       prefs.fingers,
       effectiveComfortSpan,
-      prefs.shiftSensitivity,
       effectiveOctaveShift,
     ],
   )
 
-  const mappedRef = useRef(mapped)
-  mappedRef.current = mapped
+  const evaluationRef = useRef(evaluation)
+  evaluationRef.current = evaluation
   const instrumentRef = useRef(instrument)
   instrumentRef.current = instrument
 
-  const safeNoteIndex = mapped.notes.length > 0 ? Math.min(activeNoteIndex, mapped.notes.length - 1) : 0
-  const activeNote: MappedNote | null = mapped.notes[safeNoteIndex] ?? null
+  const safeNoteIndex =
+    evaluation.notes.length > 0 ? Math.min(activeNoteIndex, evaluation.notes.length - 1) : 0
+  const activeNote: EvaluatedNote | null = evaluation.notes[safeNoteIndex] ?? null
 
-  const activeSegment: PositionSegment | null = useMemo(() => {
-    if (!activeNote) return null
-    return (
-      mapped.segments.find(
-        (s) => activeNote.index >= s.startNoteIndex && activeNote.index <= s.endNoteIndex,
-      ) ?? null
-    )
-  }, [mapped.segments, activeNote])
-
-  const activeSegmentNotes = useMemo(() => {
-    if (!activeSegment) return []
-    return mapped.notes.slice(activeSegment.startNoteIndex, activeSegment.endNoteIndex + 1)
-  }, [mapped.notes, activeSegment])
+  const activeBarNotes = useMemo(() => {
+    if (!prefs.showBarContext || !activeNote) return []
+    return evaluation.notes.filter((n) => n.barIndex === activeNote.barIndex)
+  }, [prefs.showBarContext, evaluation.notes, activeNote])
 
   function clearNoteHighlights() {
     for (const el of highlightedRef.current) {
@@ -245,20 +250,17 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
     }
 
     const engravedAbc = fixAbcRepeats(rawAbc)
-    const renderAbcText = `%%staffsep 92\n%%sysstaffsep 92\n${engravedAbc}`
-    const visualObj = abcjs.renderAbc(host, renderAbcText, {
+    const visualObj = abcjs.renderAbc(host, engravedAbc, {
       responsive: 'resize',
       add_classes: true,
-      stafftopmargin: 28,
-      paddingbottom: 36,
       clickListener: (abcElem) => {
         if (abcElem.rest) return
         const startChar = typeof abcElem.startChar === 'number' ? abcElem.startChar : -1
-        const idx = mappedRef.current.notes.findIndex((n) => n.startChar === startChar)
+        const idx = evaluationRef.current.notes.findIndex((n) => n.startChar === startChar)
         if (idx !== -1) {
           setActiveNoteIndex(idx)
-          const clickedNote = mappedRef.current.notes[idx]
-          if (clickedNote && !clickedNote.unplayable) auditionMidi(clickedNote.midi)
+          const clickedNote = evaluationRef.current.notes[idx]
+          if (clickedNote && clickedNote.status !== 'unplayable') auditionMidi(clickedNote.midi)
         }
       },
     })[0] as ExtendedTuneObject | undefined
@@ -274,7 +276,8 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
       // Keep rendering even if audio metadata fails on unusual ABC
     }
     const naturalBpm = visualObj.getBpm()
-    const initialBpm = naturalBpm > 0 ? Math.min(180, Math.max(40, Math.round(naturalBpm * 0.75))) : 90
+    const initialBpm =
+      naturalBpm > 0 ? Math.min(180, Math.max(40, Math.round(naturalBpm * 0.75))) : 90
     setBpm(initialBpm)
     visualObj.setTiming(initialBpm)
 
@@ -292,18 +295,11 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawAbc])
 
-  // Overlay fret, finger, shift brackets, and reach markers directly onto the sheet music SVG
+  // Color-code staff noteheads relative to the player's currently selected hand position
   useEffect(() => {
     const svg = sheetRef.current?.querySelector('svg') as SVGSVGElement | null
-    annotateSheetMusicSvg(
-      svg,
-      noteElsRef.current,
-      mapped,
-      instrument.strings,
-      instrument.basePositionFret,
-      effectiveComfortSpan,
-    )
-  }, [mapped, instrument.strings, instrument.basePositionFret, effectiveComfortSpan])
+    annotateSheetMusicReachability(svg, noteElsRef.current, evaluation)
+  }, [evaluation])
 
   // Sync active note highlight on sheet music when stopped/paused
   useEffect(() => {
@@ -365,7 +361,7 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
             }
           }
           if (typeof ev.startChar === 'number') {
-            const idx = mappedRef.current.notes.findIndex((n) => n.startChar === ev.startChar)
+            const idx = evaluationRef.current.notes.findIndex((n) => n.startChar === ev.startChar)
             if (idx !== -1) {
               setActiveNoteIndex(idx)
             }
@@ -399,22 +395,18 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
   }
 
   function jumpToNote(index: number, sound = true) {
-    if (mapped.notes.length === 0) return
+    if (evaluation.notes.length === 0) return
     if (playbackStatus !== 'stopped') stopPlayback()
-    const clamped = Math.max(0, Math.min(mapped.notes.length - 1, index))
+    const clamped = Math.max(0, Math.min(evaluation.notes.length - 1, index))
     setActiveNoteIndex(clamped)
-    const target = mapped.notes[clamped]
-    if (sound && target && !target.unplayable) {
+    const target = evaluation.notes[clamped]
+    if (sound && target && target.status !== 'unplayable') {
       auditionMidi(target.midi)
     }
   }
 
-  function jumpToAdjacentShift(direction: -1 | 1) {
-    if (mapped.segments.length === 0) return
-    const currentSegIdx = activeSegment ? activeSegment.id : 0
-    const nextSegIdx = Math.max(0, Math.min(mapped.segments.length - 1, currentSegIdx + direction))
-    const seg = mapped.segments[nextSegIdx]
-    if (seg) jumpToNote(seg.startNoteIndex, true)
+  function moveHandWindowTo(fret: number) {
+    setHandPosition(Math.max(1, Math.min(maxHandPosition, fret)))
   }
 
   function handleInstrumentChange(newInstrumentId: string) {
@@ -474,33 +466,21 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
     })
   }
 
+  function formatSpotDetail(pos: AccessiblePosition): string {
+    const str = midiToNoteName(instrument.strings[pos.stringIndex])
+    const fretText =
+      pos.fret === 0 ? 'open' : `${instrument.fretless ? 'pos' : 'fret'} ${pos.fret}`
+    if (pos.status === 'open') return `${str} open`
+    if (pos.status === 'in-position') return `${str} ${fretText} (F${pos.finger})`
+    if (pos.status === 'reach') return `${str} ${fretText} (F${pos.finger}+ reach)`
+    return `${str} ${fretText}`
+  }
+
   const activePreset = INSTRUMENT_PRESETS.find((p) => p.id === prefs.instrumentId)
   const hasAdvancedOverrides =
-    prefs.comfortSpanOverride !== null ||
-    prefs.shiftSensitivity !== 'balanced' ||
-    prefs.octaveAlignment !== 'auto'
-
-  const currentNoteDisplay = activeNote
-    ? {
-        name: `${midiToNoteName(activeNote.midi)} (${spellMidiNote(activeNote.midi, parsedTune.prefersFlats)})`,
-        stringLabel:
-          activeNote.stringIndex >= 0
-            ? `${midiToNoteName(instrument.strings[activeNote.stringIndex])} string`
-            : 'Out of range',
-        fretLabel:
-          activeNote.fret < 0
-            ? '—'
-            : activeNote.fret === 0
-              ? 'Open'
-              : `${instrument.fretless ? 'Pos' : 'Fret'} ${activeNote.fret}`,
-        fingerLabel:
-          activeNote.unplayable
-            ? 'Unplayable'
-            : activeNote.fret === 0
-              ? 'Open'
-              : `Finger ${activeNote.finger}${activeNote.isStretch ? ' (Reach)' : ''}`,
-      }
-    : null
+    prefs.comfortSpanOverride !== null || prefs.octaveAlignment !== 'auto'
+  const posLabel = formatPositionLabel(clampedHandPosition, instrument.basePositionFret)
+  const winEndFret = Math.min(instrument.fretCount, clampedHandPosition + effectiveComfortSpan)
 
   return (
     <div className="fretboard-trainer">
@@ -597,18 +577,6 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
                       {`${span + 1} frets (${span === 1 ? '1 semitone' : `${span} semitones`})`}
                     </option>
                   ))}
-                </select>
-              </label>
-
-              <label>
-                Shift Strategy
-                <select
-                  value={prefs.shiftSensitivity}
-                  onChange={(e) => updatePrefs({ shiftSensitivity: e.target.value as ShiftSensitivity })}
-                >
-                  <option value="stay">Prefer staying in Pos 1</option>
-                  <option value="balanced">Balanced (shift for phrases)</option>
-                  <option value="shift">Shift early to avoid reaches</option>
                 </select>
               </label>
 
@@ -740,7 +708,7 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
             {playbackStatus === 'playing' ? (
               <button type="button" onClick={pausePlayback}>⏸ Pause</button>
             ) : (
-              <button type="button" onClick={startOrResumePlayback} disabled={mapped.notes.length === 0}>
+              <button type="button" onClick={startOrResumePlayback} disabled={evaluation.notes.length === 0}>
                 {playbackStatus === 'paused' ? '▶ Resume' : '▶ Play'}
               </button>
             )}
@@ -764,140 +732,165 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
               type="button"
               className="secondary"
               onClick={() => jumpToNote(safeNoteIndex + 1)}
-              disabled={safeNoteIndex >= mapped.notes.length - 1}
+              disabled={safeNoteIndex >= evaluation.notes.length - 1}
             >
               Note →
             </button>
-            {mapped.segments.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => jumpToAdjacentShift(-1)}
-                  disabled={!activeSegment || activeSegment.id === 0}
-                >
-                  ← Shift
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => jumpToAdjacentShift(1)}
-                  disabled={!activeSegment || activeSegment.id >= mapped.segments.length - 1}
-                >
-                  Shift →
-                </button>
-              </>
-            )}
+            <label className="fb-tempo-control">
+              <span>{bpm} BPM</span>
+              <input
+                type="range"
+                min={40}
+                max={180}
+                value={bpm}
+                onChange={(e) => {
+                  if (playbackStatus !== 'stopped') stopPlayback()
+                  setBpm(Number(e.target.value))
+                }}
+              />
+            </label>
           </div>
 
-          <label className="fb-tempo-control">
-            <span>{bpm} BPM</span>
-            <input
-              type="range"
-              min={40}
-              max={180}
-              value={bpm}
-              onChange={(e) => {
-                if (playbackStatus !== 'stopped') stopPlayback()
-                setBpm(Number(e.target.value))
-              }}
-            />
-          </label>
+          <div className="fb-hand-control" role="group" aria-label="Hand position on neck">
+            <button
+              type="button"
+              className="secondary"
+              aria-label="Move hand down one fret"
+              disabled={clampedHandPosition <= 1}
+              onClick={() => moveHandWindowTo(clampedHandPosition - 1)}
+            >
+              ←
+            </button>
+            <span className="fb-hand-readout">
+              {posLabel} ({clampedHandPosition}–{winEndFret})
+            </span>
+            <button
+              type="button"
+              className="secondary"
+              aria-label="Move hand up one fret"
+              disabled={clampedHandPosition >= maxHandPosition}
+              onClick={() => moveHandWindowTo(clampedHandPosition + 1)}
+            >
+              →
+            </button>
+            {clampedHandPosition !== instrument.basePositionFret && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => moveHandWindowTo(instrument.basePositionFret)}
+              >
+                Pos 1
+              </button>
+            )}
+          </div>
         </div>
 
         {audioError && <p className="error">{audioError}</p>}
 
         <FretboardSvg
           instrument={instrument}
+          handPosition={clampedHandPosition}
           comfortSpan={effectiveComfortSpan}
           prefersFlats={parsedTune.prefersFlats}
           activeNote={activeNote}
-          segmentNotes={activeSegmentNotes}
+          barNotes={activeBarNotes}
           onAuditionNote={auditionMidi}
+          onSelectHandPosition={moveHandWindowTo}
         />
 
         <div className="fb-stage-footer">
-          {currentNoteDisplay && activeNote && (
+          {activeNote && (
             <div className="fb-note-readout">
-              <strong>{currentNoteDisplay.name}</strong>
-              <span>{currentNoteDisplay.stringLabel}</span>
-              <span>{currentNoteDisplay.fretLabel}</span>
-              <span className={activeNote.isStretch ? 'reach-text' : ''}>
-                {currentNoteDisplay.fingerLabel}
+              <strong>
+                {`${midiToNoteName(activeNote.midi)} (${spellMidiNote(activeNote.midi, parsedTune.prefersFlats)})`}
+              </strong>
+              <span className="tune-meta">
+                Note {safeNoteIndex + 1}/{evaluation.notes.length} · Bar {activeNote.barIndex + 1}
               </span>
-              {activeSegment && (
-                <span className="fb-inline-summary">
-                  · {activeSegment.summary}
-                </span>
+              {activeNote.positions.length === 0 ? (
+                <span className="reach-text">Out of instrument range</span>
+              ) : (
+                <div className="fb-spot-chips">
+                  {activeNote.positions.map((pos) => {
+                    const isOutside = pos.status === 'out-of-position'
+                    const isReach = pos.status === 'reach'
+                    const chipClass = `fb-spot-chip ${isReach ? 'reach' : isOutside ? 'outside' : 'in-pos'}`
+                    if (isOutside) {
+                      return (
+                        <button
+                          key={`${pos.stringIndex}:${pos.fret}`}
+                          type="button"
+                          className={chipClass}
+                          onClick={() => moveHandWindowTo(pos.fret)}
+                          title={`Click to move your hand window to start at fret ${pos.fret}`}
+                        >
+                          {formatSpotDetail(pos)} ↗
+                        </button>
+                      )
+                    }
+                    return (
+                      <span key={`${pos.stringIndex}:${pos.fret}`} className={chipClass}>
+                        {formatSpotDetail(pos)}
+                      </span>
+                    )
+                  })}
+                </div>
               )}
             </div>
           )}
 
           <div className="fb-legend-row">
             <span className="fb-legend-item">
-              <span className="fb-dot fb-dot-pos1" /> In Pos 1
+              <span className="fb-dot fb-dot-pos1" /> In hand window
             </span>
             <span className="fb-legend-item">
-              <span className="fb-dot fb-dot-shift" /> Shifted hand
+              <span className="fb-dot fb-dot-reach" /> Reach
             </span>
             <span className="fb-legend-item">
-              <span className="fb-dot fb-dot-reach" /> Reach (stretch)
+              <span className="fb-dot fb-dot-outside" /> Elsewhere on neck (click chip or fret # to move window)
             </span>
-            {mapped.unplayableCount > 0 && (
-              <span className="fb-stat-pill fb-stat-warn">
-                {mapped.unplayableCount} out of range (adjust Octave Fit in Advanced)
-              </span>
-            )}
+            <label className="fb-bar-toggle">
+              <input
+                type="checkbox"
+                checked={prefs.showBarContext}
+                onChange={(e) => updatePrefs({ showBarContext: e.target.checked })}
+              />
+              Show current bar notes
+            </label>
           </div>
         </div>
       </div>
 
-      {/* Sheet Music with Directly Aligned Fret, Finger & Shift Overlays */}
+      {/* Sheet Music */}
       <div className="card">
         <div className="fb-sheet-header">
           <div>
-            <h3 style={{ margin: 0 }}>Sheet Music &amp; Fingerings</h3>
+            <h3 style={{ margin: 0 }}>Sheet Music</h3>
             <span className="tune-meta">
-              {mapped.totalShifts === 0 && mapped.totalReaches === 0
-                ? 'Whole tune fits comfortably in Position 1'
+              {`From ${posLabel} (frets ${clampedHandPosition}–${winEndFret}): `}
+              {evaluation.reachCount === 0 &&
+              evaluation.outOfPositionCount === 0 &&
+              evaluation.unplayableCount === 0
+                ? `all ${evaluation.inPositionCount} notes fit comfortably`
                 : [
-                    `${mapped.totalShifts} ${mapped.totalShifts === 1 ? 'shift' : 'shifts'}`,
-                    `${mapped.totalReaches} ${mapped.totalReaches === 1 ? 'reach' : 'reaches'}`,
-                    mapped.baselineStretchesAvoided > 0
-                      ? `shifting saves ${mapped.baselineStretchesAvoided} Pos-1 ${mapped.baselineStretchesAvoided === 1 ? 'stretch' : 'stretches'}`
+                    `${evaluation.inPositionCount} in window`,
+                    evaluation.reachCount > 0 ? `${evaluation.reachCount} reach` : '',
+                    evaluation.outOfPositionCount > 0
+                      ? `${evaluation.outOfPositionCount} outside window`
+                      : '',
+                    evaluation.unplayableCount > 0
+                      ? `${evaluation.unplayableCount} out of range`
                       : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')}
             </span>
           </div>
-
-          {mapped.segments.length > 1 && (
-            <div className="fb-quick-jumps" aria-label="Jump to hand position">
-              {mapped.segments.map((seg) => {
-                const isActive = activeSegment?.id === seg.id
-                const isShifted = seg.handPosition !== instrument.basePositionFret
-                const label = formatPositionLabel(seg.handPosition, instrument.basePositionFret)
-                return (
-                  <button
-                    key={seg.id}
-                    type="button"
-                    className={`fb-jump-chip ${isActive ? 'active' : ''} ${isShifted ? 'shifted' : ''}`}
-                    onClick={() => jumpToNote(seg.startNoteIndex, true)}
-                    title={seg.summary}
-                  >
-                    {isShifted ? `↗ ${label}` : label} (b.{seg.startBar + 1}
-                    {seg.endBar > seg.startBar ? `–${seg.endBar + 1}` : ''})
-                  </button>
-                )
-              })}
-            </div>
-          )}
         </div>
 
-        <div className="sheet-music fb-annotated-sheet" ref={sheetRef} />
+        <div className="sheet-music" ref={sheetRef} />
         <p className="tune-meta" style={{ marginTop: '0.4rem', marginBottom: 0 }}>
-          Click any note on the staff (or any fret on the neck above) to jump to it and hear it.
+          Click any note on the staff to see every string and fret where it can be played. Slide your hand window above to check what fits in another position.
         </p>
       </div>
     </div>
