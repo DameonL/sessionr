@@ -128,6 +128,7 @@ export function Landing() {
           <Link href="/practice/intervals" prefetch={false}>Interval Trainer</Link>
           <Link href="/practice/fretboard" prefetch={false}>Fretboard Mapper</Link>
           <Link href="/groups" prefetch={false}>Session Groups</Link>
+          <Link href="/privacy" prefetch={false}>Privacy Policy</Link>
         </nav>
       </footer>
     </section>

@@ -13,6 +13,7 @@ import { Groups } from './views/Groups'
 import { Landing } from './views/Landing'
 import { ModeratorView } from './views/ModeratorView'
 import { NotFound } from './views/NotFound'
+import { PrivacyPolicy } from './views/PrivacyPolicy'
 import { Profile } from './views/Profile'
 import { Repertoire } from './views/Repertoire'
 import { SetBuilder } from './views/SetBuilder'
@@ -116,6 +117,7 @@ export function App() {
             <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<MsalLoginPanel />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route
               path="/repertoire"
               element={

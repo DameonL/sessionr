@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from 'react'
-import { useRouter } from '@/utils/routerCompat'
+import Link, { useRouter } from '@/utils/routerCompat'
 import { useMsal } from '@azure/msal-react'
 import { InteractionStatus } from '@azure/msal-browser'
 import { loginRequest } from '../services/authConfig'
@@ -84,6 +84,12 @@ export function MsalLoginPanel() {
         </svg>
         Sign In with Microsoft
       </button>
+
+      <p className="tune-meta" style={{ marginTop: '1rem', marginBottom: 0, textAlign: 'center', fontSize: '0.85rem' }}>
+        <Link href="/privacy" prefetch={false} className="quiet-link">
+          Privacy Policy
+        </Link>
+      </p>
     </>
   )
 }
