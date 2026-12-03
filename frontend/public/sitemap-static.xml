@@ -36,6 +36,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://sessionr.org/practice/fretboard</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://sessionr.org/groups</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>

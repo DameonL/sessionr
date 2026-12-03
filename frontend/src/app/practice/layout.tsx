@@ -60,6 +60,7 @@ export default function PracticeLayout({ children }: { children: React.ReactNode
             {signedIn && tab('/practice/sets', 'Medley Sets')}
             {tab('/practice/ear', 'Ear Training')}
             {tab('/practice/intervals', 'Intervals')}
+            {tab('/practice/fretboard', 'Fretboard')}
             {signedIn && tab('/practice/session', 'Virtual Session')}
           </div>
 

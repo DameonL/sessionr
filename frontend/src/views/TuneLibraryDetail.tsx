@@ -112,33 +112,38 @@ export function TuneLibraryDetail({ tuneId }: { tuneId?: string }) {
         <span className="tune-meta">{formatTuneType(details.tuneType)} · {details.key}</span>
       </div>
 
-      {isModerator && (
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button
-            className="secondary"
-            onClick={() => {
-              setEditTitle(details.title)
-              setEditType(details.tuneType)
-              setEditKey(details.key)
-              setEditAbc(details.settings[0]?.abcText ?? '')
-              setShowEditModal(true)
-            }}
-          >
-            ✏️ Edit Master Tune
-          </button>
-          <button
-            className="secondary danger-hover"
-            onClick={() => {
-              if (confirm(`Are you sure you want to permanently delete "${details.title}"?`)) {
-                deleteTuneMutation.mutate()
-              }
-            }}
-            disabled={deleteTuneMutation.isPending}
-          >
-            🗑️ Delete Tune
-          </button>
-        </div>
-      )}
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <Link href={`/practice/fretboard?tuneId=${encodeURIComponent(details.tuneId)}`} prefetch={false}>
+          <button type="button" className="secondary">🗺 Map on Fretboard</button>
+        </Link>
+        {isModerator && (
+          <>
+            <button
+              className="secondary"
+              onClick={() => {
+                setEditTitle(details.title)
+                setEditType(details.tuneType)
+                setEditKey(details.key)
+                setEditAbc(details.settings[0]?.abcText ?? '')
+                setShowEditModal(true)
+              }}
+            >
+              ✏️ Edit Master Tune
+            </button>
+            <button
+              className="secondary danger-hover"
+              onClick={() => {
+                if (confirm(`Are you sure you want to permanently delete "${details.title}"?`)) {
+                  deleteTuneMutation.mutate()
+                }
+              }}
+              disabled={deleteTuneMutation.isPending}
+            >
+              🗑️ Delete Tune
+            </button>
+          </>
+        )}
+      </div>
     </div>
   )
 

@@ -2353,3 +2353,454 @@ a.stat:hover {
   margin-top: 1rem;
   font-size: 0.9rem;
 }
+
+/* --- Fretboard & Hand-Position Mapper --- */
+
+.fretboard-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+.fretboard-controls > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fb-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fb-control-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fb-segmented {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.fb-segmented button {
+  min-width: 2.35rem;
+}
+
+.fb-custom-editor {
+  margin-top: 0.9rem;
+  padding: 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.fb-custom-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.fb-custom-strings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fb-string-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.fb-string-chip button {
+  padding: 0.15rem 0.45rem;
+  min-height: 28px;
+}
+
+.fb-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.fb-stat-pill {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.fb-stat-pill.fb-stat-reach {
+  border-color: var(--rust);
+  background: var(--rust-soft);
+}
+
+.fb-stat-pill.fb-stat-saved {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.fb-stat-pill.fb-stat-warn {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.position-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pos-segment-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pos-segment-pill.shifted {
+  border-color: var(--brand-2);
+  background: var(--brand-2-soft);
+}
+
+.pos-segment-pill.has-reach {
+  border-style: dashed;
+}
+
+.pos-segment-pill.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.pos-pill-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pos-pill-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.fb-segment-callout {
+  margin: 0.65rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--subtle-bg);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.88rem;
+}
+
+.fb-transport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.fb-tempo-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fb-note-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem 0.75rem;
+  margin-bottom: 0.75rem;
+  background: var(--surface-2);
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.fb-note-readout .reach-text {
+  color: var(--rust);
+  font-weight: 600;
+}
+
+.shift-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--brand-2-soft);
+  border: 1px solid var(--brand-2);
+  color: var(--brand-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.fretboard-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.fretboard-svg {
+  display: block;
+  min-width: 680px;
+}
+
+.fb-neck {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.fb-neck-fretless {
+  fill: var(--sunken-bg);
+}
+
+.fb-hand-window {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.fb-hand-window.fb-hand-shifted {
+  fill: var(--brand-2-soft);
+  stroke: var(--brand-2);
+}
+
+.fb-pos-label {
+  fill: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fb-pos-label.fb-pos-label-shifted {
+  fill: var(--brand-2);
+}
+
+.fb-nut {
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.fb-fret-wire {
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.fb-fret-guide {
+  stroke: var(--subtle-border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.fb-fret-num {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.fb-inlay-dot {
+  fill: var(--subtle-border);
+}
+
+.fb-string-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fb-string-line {
+  stroke: var(--muted);
+  opacity: 0.7;
+}
+
+.fb-hit-target {
+  cursor: pointer;
+}
+
+.fb-hit-target:hover {
+  fill: var(--hover-bg);
+}
+
+.fb-ghost-dot {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.fb-ghost-dot.fb-ghost-stretch {
+  stroke: var(--rust);
+}
+
+.fb-active-group {
+  pointer-events: none;
+}
+
+.fb-active-dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.fb-active-dot.fb-active-stretch {
+  fill: var(--rust);
+}
+
+.fb-active-dot.fb-active-open {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.fb-active-text {
+  fill: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fb-active-text.fb-active-text-open {
+  fill: var(--accent);
+}
+
+/* Aligned bar-by-bar tablature strip */
+
+.tab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.tab-bar {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tab-bar-header {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.tab-bar-notes {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.tab-string-names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.2rem 0.25rem 0.2rem 0;
+  border-right: 1px solid var(--border);
+  margin-right: 0.1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.tab-string-name {
+  font-weight: 600;
+}
+
+.tab-note-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 1.55rem;
+  padding: 0.2rem 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.tab-note-col:hover {
+  background: var(--hover-bg);
+}
+
+.tab-note-col.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.tab-note-col.stretch {
+  border-bottom: 2px solid var(--rust);
+}
+
+.tab-note-col.shift-start {
+  border-left: 2px solid var(--brand-2);
+}
+
+.tab-shift-tag {
+  min-height: 0.9rem;
+  font-size: 0.65rem;
+  color: var(--brand-2);
+  font-weight: 700;
+}
+
+.tab-string-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.tab-cell {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.tab-cell.hit {
+  color: var(--text);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.tab-note-col.stretch .tab-cell.hit {
+  color: var(--rust);
+}
+
+.tab-finger-tag {
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.tab-note-col.active .tab-finger-tag {
+  color: var(--accent);
+  font-weight: 700;
+}

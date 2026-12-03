@@ -147,6 +147,9 @@ export function TuneDetail({ userTuneId }: { userTuneId?: string }) {
           <div className="detail-controls">
             <button onClick={() => setEditingAbc(effectiveAbc)}>✎ Edit setting</button>
             <button className="secondary" onClick={() => setShowSettingsModal(true)}>⚙ Alternate Settings & Names</button>
+            <Link href={`/practice/fretboard?userTuneId=${encodeURIComponent(item.userTuneId)}`} prefetch={false}>
+              <button type="button" className="secondary">🗺 Map on Fretboard</button>
+            </Link>
             {item.hasCustomAbc && (
               <button
                 disabled={saveAbcMutation.isPending}

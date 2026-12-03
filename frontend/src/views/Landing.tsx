@@ -99,6 +99,7 @@ export function Landing() {
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
             <Link href="/practice/ear" prefetch={false}>Ear Training →</Link>
             <Link href="/practice/intervals" prefetch={false}>Interval Trainer →</Link>
+            <Link href="/practice/fretboard" prefetch={false}>Fretboard Mapper →</Link>
           </div>
         </article>
 
@@ -125,6 +126,7 @@ export function Landing() {
           <Link href="/identify" prefetch={false}>Tune Identifier</Link>
           <Link href="/practice/ear" prefetch={false}>Ear Training</Link>
           <Link href="/practice/intervals" prefetch={false}>Interval Trainer</Link>
+          <Link href="/practice/fretboard" prefetch={false}>Fretboard Mapper</Link>
           <Link href="/groups" prefetch={false}>Session Groups</Link>
         </nav>
       </footer>
