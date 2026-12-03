@@ -1,19 +1,23 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
 import {
+  TUNE_STATUSES,
+  TUNE_TYPES,
   formatTuneType,
   getFullRepertoire,
   getRepertoireItem,
+  getRepertoireTuneIds,
   getTuneDetails,
   searchTunes,
   type RepertoireItem,
   type TuneSummary,
 } from '../../../services/api'
+import { titleSortKey } from '../../../services/titleSort'
 import { currentUserId, useAuthStatus, useSignal } from '../../../state/appState'
 import { usePageMeta, SITE_ORIGIN } from '../../../hooks/usePageMeta'
+import { useQueryFilters } from '../../../hooks/useQueryFilters'
 import { InfiniteScrollSentinel } from '../../../components/InfiniteScrollSentinel'
 import { Spinner } from '../../../components/Spinner'
 
@@ -22,24 +26,38 @@ const FretboardTrainer = lazy(() =>
 )
 
 type PickerSource = 'repertoire' | 'library'
+type RepertoireSortField = 'title' | 'tuneType' | 'key' | 'status'
+type SortDirection = 'asc' | 'desc'
+type LibrarySort = 'popular' | 'alphabetical' | 'newest'
+
+const COMMON_LIBRARY_KEYS = [
+  'A', 'Ador', 'Am', 'Amix',
+  'Bdor', 'Bm', 'Bb',
+  'C', 'Cdor',
+  'D', 'Ddor', 'Dm', 'Dmix',
+  'E', 'Edor', 'Em', 'Emix',
+  'F', 'F#m',
+  'G', 'Gdor', 'Gm', 'Gmix',
+]
+
+function getRepertoireSortKey(item: RepertoireItem, field: RepertoireSortField): string {
+  return field === 'title' ? titleSortKey(item.title) : (item[field] || '').toLowerCase()
+}
 
 export default function FretboardPage() {
   const userId = useSignal(currentUserId)
   const status = useAuthStatus()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { searchParams, setParams } = useQueryFilters()
 
   const paramUserTuneId = searchParams.get('userTuneId')
   const paramTuneId = searchParams.get('tuneId')
+  const urlSource = searchParams.get('source')
 
   const [selectedRepertoire, setSelectedRepertoire] = useState<RepertoireItem | null>(null)
   const [selectedLibraryTune, setSelectedLibraryTune] = useState<TuneSummary | null>(null)
-  const [source, setSource] = useState<PickerSource>(userId ? 'repertoire' : 'library')
 
-  useEffect(() => {
-    if (!userId && source === 'repertoire') {
-      setSource('library')
-    }
-  }, [userId, source])
+  const source: PickerSource =
+    userId && urlSource !== 'library' ? 'repertoire' : 'library'
 
   usePageMeta({
     title: 'Fretboard & Hand-Position Mapper',
@@ -67,8 +85,20 @@ export default function FretboardPage() {
     setSelectedRepertoire(null)
     setSelectedLibraryTune(null)
     if (paramUserTuneId || paramTuneId) {
-      setSearchParams({}, { replace: true })
+      setParams({ userTuneId: '', tuneId: '' })
     }
+  }
+
+  function switchSource(next: PickerSource) {
+    setParams({
+      source: next === 'library' && userId ? 'library' : '',
+      q: '',
+      type: '',
+      key: '',
+      status: '',
+      sort: '',
+      dir: '',
+    })
   }
 
   if (activeUserTuneId) {
@@ -105,14 +135,14 @@ export default function FretboardPage() {
           <button
             type="button"
             className={source === 'repertoire' ? 'toggled' : ''}
-            onClick={() => setSource('repertoire')}
+            onClick={() => switchSource('repertoire')}
           >
             My Repertoire
           </button>
           <button
             type="button"
             className={source === 'library' ? 'toggled' : ''}
-            onClick={() => setSource('library')}
+            onClick={() => switchSource('library')}
           >
             Tune Library
           </button>
@@ -122,7 +152,7 @@ export default function FretboardPage() {
       {userId && source === 'repertoire' ? (
         <RepertoirePicker userId={userId} onPick={(item) => setSelectedRepertoire(item)} />
       ) : (
-        <PublicTunePicker onPick={(tune) => setSelectedLibraryTune(tune)} />
+        <PublicTunePicker userId={userId} onPick={(tune) => setSelectedLibraryTune(tune)} />
       )}
     </div>
   )
@@ -135,69 +165,199 @@ function RepertoirePicker({
   userId: string
   onPick: (item: RepertoireItem) => void
 }) {
-  const [filter, setFilter] = useState('')
+  const { searchParams, setParams } = useQueryFilters()
+  const search = searchParams.get('q') ?? ''
+  const filterType = searchParams.get('type') ?? ''
+  const filterKey = searchParams.get('key') ?? ''
+  const filterStatus = searchParams.get('status') ?? ''
+  const sortField = (searchParams.get('sort') as RepertoireSortField) || 'title'
+  const sortDirection = (searchParams.get('dir') as SortDirection) || 'asc'
+
   const repertoire = useQuery({
     queryKey: ['repertoire', userId],
     queryFn: getFullRepertoire,
   })
 
-  const q = filter.trim().toLowerCase()
-  const items = [...(repertoire.data ?? [])]
-    .filter((r) => !q || r.title.toLowerCase().includes(q) || r.key.toLowerCase().includes(q))
-    .sort((a, b) => {
-      const aLearning = a.status === 'Learning' ? 0 : 1
-      const bLearning = b.status === 'Learning' ? 0 : 1
-      return aLearning - bLearning || a.title.localeCompare(b.title)
-    })
+  const availableKeys = useMemo(
+    () => [...new Set((repertoire.data ?? []).map((item) => item.key).filter(Boolean))].sort(),
+    [repertoire.data],
+  )
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return (repertoire.data ?? [])
+      .filter((item) => {
+        if (filterType && item.tuneType !== filterType) return false
+        if (filterKey && item.key !== filterKey) return false
+        if (filterStatus && item.status !== filterStatus) return false
+        if (
+          q &&
+          !item.title.toLowerCase().includes(q) &&
+          !item.key.toLowerCase().includes(q) &&
+          !formatTuneType(item.tuneType).toLowerCase().includes(q)
+        ) {
+          return false
+        }
+        return true
+      })
+      .sort((a, b) => {
+        const left = getRepertoireSortKey(a, sortField)
+        const right = getRepertoireSortKey(b, sortField)
+        if (left === right) return titleSortKey(a.title).localeCompare(titleSortKey(b.title))
+        const result = left < right ? -1 : 1
+        return sortDirection === 'asc' ? result : -result
+      })
+  }, [repertoire.data, search, filterType, filterKey, filterStatus, sortField, sortDirection])
+
+  const hasFilters = Boolean(search || filterType || filterKey || filterStatus)
 
   return (
     <div>
-      <input
-        className="search-box"
-        type="search"
-        placeholder="Filter your repertoire by title or key…"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        style={{ width: '100%', marginBottom: '1rem' }}
-      />
+      <div className="detail-controls">
+        <input
+          className="search-box"
+          type="search"
+          placeholder="Search tunes… (title, type, or key)"
+          value={search}
+          onChange={(e) => setParams({ q: e.target.value })}
+        />
+      </div>
+
+      <div className="detail-controls">
+        <label>
+          Filter by type
+          <select value={filterType} onChange={(e) => setParams({ type: e.target.value })}>
+            <option value="">All types</option>
+            {TUNE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {formatTuneType(type)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Filter by key
+          <select value={filterKey} onChange={(e) => setParams({ key: e.target.value })}>
+            <option value="">All keys</option>
+            {availableKeys.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Filter by status
+          <select value={filterStatus} onChange={(e) => setParams({ status: e.target.value })}>
+            <option value="">All statuses</option>
+            {TUNE_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select value={sortField} onChange={(e) => setParams({ sort: e.target.value })}>
+            <option value="title">Title</option>
+            <option value="tuneType">Type</option>
+            <option value="key">Key</option>
+            <option value="status">Status</option>
+          </select>
+        </label>
+        <label>
+          Direction
+          <select value={sortDirection} onChange={(e) => setParams({ dir: e.target.value })}>
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </label>
+        {hasFilters && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setParams({ q: '', type: '', key: '', status: '' })}
+          >
+            ✕ Clear filters
+          </button>
+        )}
+      </div>
 
       {repertoire.isLoading && <div className="spinner-row"><Spinner /></div>}
       {repertoire.isError && <p className="error">Could not load your tunebook.</p>}
 
       <ul className="tune-list">
-        {items.map((r) => (
+        {filteredItems.map((r) => (
           <li key={r.userTuneId} className="card">
             <button type="button" className="tune-row" onClick={() => onPick(r)}>
               <span className="tune-title">{r.title}</span>
               <span className="tune-meta">
-                {formatTuneType(r.tuneType)} · {r.key} · {r.status}
+                {formatTuneType(r.tuneType)} · {r.key}
               </span>
+              <span className={`badge badge-${r.status.toLowerCase()}`}>{r.status}</span>
             </button>
           </li>
         ))}
       </ul>
 
-      {repertoire.isSuccess && items.length === 0 && (
+      {repertoire.isSuccess && filteredItems.length === 0 && (
         <p className="tune-meta">
-          {filter ? `No repertoire tunes match "${filter}".` : 'Your tunebook is empty — switch to Tune Library above or add some tunes first.'}
+          {hasFilters
+            ? 'No tunes match.'
+            : 'Your tunebook is empty — switch to Tune Library above or add some tunes first.'}
         </p>
       )}
     </div>
   )
 }
 
-function PublicTunePicker({ onPick }: { onPick: (tune: TuneSummary) => void }) {
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
+function PublicTunePicker({
+  userId,
+  onPick,
+}: {
+  userId: string | null
+  onPick: (tune: TuneSummary) => void
+}) {
+  const { searchParams, setParams } = useQueryFilters()
+  const submittedSearch = searchParams.get('q') ?? ''
+  const filterType = searchParams.get('type') ?? ''
+  const filterKey = searchParams.get('key') ?? ''
+  const rawSort = searchParams.get('sort')
+  const sort: LibrarySort =
+    rawSort === 'alphabetical' || rawSort === 'newest' || rawSort === 'popular'
+      ? rawSort
+      : 'popular'
+
+  const [searchInput, setSearchInput] = useState(submittedSearch)
+  useEffect(() => setSearchInput(submittedSearch), [submittedSearch])
 
   const tunesQuery = useInfiniteQuery({
-    queryKey: ['tune-library', 'fretboard', search],
-    queryFn: ({ pageParam = 1 }) => searchTunes(search, '', 'popular', pageParam, 20),
+    queryKey: ['tune-library', 'fretboard', submittedSearch, filterType, filterKey, sort],
+    queryFn: ({ pageParam = 1 }) => searchTunes(submittedSearch, filterType, sort, pageParam, 20, filterKey),
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
     initialPageParam: 1,
   })
 
+  const repertoireIdsQuery = useQuery({
+    queryKey: ['repertoire-tune-ids', userId],
+    queryFn: getRepertoireTuneIds,
+    enabled: !!userId,
+  })
+  const ownedTuneIds = new Set(repertoireIdsQuery.data ?? [])
+
   const tunes = tunesQuery.data?.pages.flatMap((p) => p.items) ?? []
+
+  const keyOptions = useMemo(() => {
+    const keys = new Set(COMMON_LIBRARY_KEYS)
+    if (filterKey) keys.add(filterKey)
+    for (const t of tunes) {
+      if (t.key) keys.add(t.key)
+    }
+    return [...keys].sort()
+  }, [tunes, filterKey])
+
+  const hasFilters = Boolean(submittedSearch || searchInput || filterType || filterKey)
 
   return (
     <div>
@@ -205,22 +365,67 @@ function PublicTunePicker({ onPick }: { onPick: (tune: TuneSummary) => void }) {
         onSubmit={(e) => {
           e.preventDefault()
           ;(document.activeElement as HTMLElement | null)?.blur()
-          setSearch(searchInput.trim())
+          setParams({ q: searchInput.trim() })
         }}
-        style={{ marginBottom: '1rem' }}
+        className="detail-controls"
       >
         <input
           className="search-box"
           type="search"
-          placeholder="Search tunes by name…"
+          placeholder="Search tunes by name or alternate name…"
           value={searchInput}
           onChange={(e) => {
             setSearchInput(e.target.value)
-            if (!e.target.value) setSearch('')
+            if (!e.target.value && submittedSearch) setParams({ q: '' })
           }}
-          style={{ width: '100%' }}
         />
+        <button type="submit">🔍 Search</button>
       </form>
+
+      <div className="detail-controls">
+        <label>
+          Filter by type
+          <select value={filterType} onChange={(e) => setParams({ type: e.target.value })}>
+            <option value="">All types</option>
+            {TUNE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {formatTuneType(type)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Filter by key
+          <select value={filterKey} onChange={(e) => setParams({ key: e.target.value })}>
+            <option value="">All keys</option>
+            {keyOptions.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select value={sort} onChange={(e) => setParams({ sort: e.target.value })}>
+            <option value="popular">Most Popular</option>
+            <option value="alphabetical">Title (A–Z)</option>
+            <option value="newest">Newest</option>
+          </select>
+        </label>
+        {hasFilters && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setSearchInput('')
+              setParams({ q: '', type: '', key: '' })
+            }}
+          >
+            ✕ Clear filters
+          </button>
+        )}
+      </div>
 
       {tunesQuery.isLoading && <div className="spinner-row"><Spinner /></div>}
       {tunesQuery.isError && <p className="error">Could not load tunes.</p>}
@@ -232,6 +437,9 @@ function PublicTunePicker({ onPick }: { onPick: (tune: TuneSummary) => void }) {
               <span className="tune-title">{t.title}</span>
               <span className="tune-meta">
                 {formatTuneType(t.tuneType)} · {t.key}
+                {ownedTuneIds.has(t.tuneId) && (
+                  <> · <span className="in-repertoire">✓ In your repertoire</span></>
+                )}
                 {t.repertoireCount > 0 &&
                   ` · ${t.repertoireCount} ${t.repertoireCount === 1 ? 'player' : 'players'}`}
               </span>
@@ -247,7 +455,7 @@ function PublicTunePicker({ onPick }: { onPick: (tune: TuneSummary) => void }) {
       />
 
       {tunesQuery.isSuccess && tunes.length === 0 && (
-        <p>{search ? `No tunes match "${search}".` : 'No tunes yet.'}</p>
+        <p>{submittedSearch ? `No tunes match "${submittedSearch}".` : 'No tunes match.'}</p>
       )}
     </div>
   )

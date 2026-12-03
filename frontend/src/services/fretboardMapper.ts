@@ -1,8 +1,9 @@
-import type {
-  FingerCount,
-  ResolvedInstrument,
-  ShiftSensitivity,
-  SpanMode,
+import {
+  formatPositionLabel,
+  type FingerCount,
+  type ResolvedInstrument,
+  type ShiftSensitivity,
+  type SpanMode,
 } from './fretboardInstruments'
 import type { TuneScoreNote } from './fretboardTune'
 
@@ -106,6 +107,13 @@ export function assignFinger(
   return Math.min(fingers, 1 + Math.floor(offset / 2))
 }
 
+function positionHeightBias(pos: number, homeFret: number): number {
+  if (pos >= homeFret) return (pos - homeFret) * 1.1
+  // Positions below Position 1 (e.g. Half Position on Tenor Banjo at fret 1) carry a slight
+  // preference bias so isolated 1st-fret accidentals stay in Position 1 as a backward reach.
+  return (homeFret - pos) * 1.6
+}
+
 function buildCandidatesForNote(
   midi: number,
   instrument: ResolvedInstrument,
@@ -114,7 +122,8 @@ function buildCandidatesForNote(
   maxStretch: number,
   stretchCostWeight: number,
 ): CandidateState[] {
-  const maxPos = Math.max(1, instrument.fretCount - comfortSpan)
+  const homeFret = instrument.basePositionFret
+  const maxPos = Math.max(homeFret, instrument.fretCount - comfortSpan)
   const matches: Array<{ stringIndex: number; fret: number }> = []
 
   for (let s = 0; s < instrument.strings.length; s++) {
@@ -136,7 +145,7 @@ function buildCandidatesForNote(
         isStretch: false,
         stretchAmount: 0,
         unplayable: true,
-        emissionCost: (pos - 1) * 0.35,
+        emissionCost: positionHeightBias(pos, homeFret),
       })
     }
     return fallback
@@ -146,9 +155,9 @@ function buildCandidatesForNote(
   for (const { stringIndex, fret } of matches) {
     if (fret === 0) {
       for (let pos = 1; pos <= maxPos; pos++) {
-        // Slightly prefer fretted notes over open strings when already high up the neck (Pos >= 4)
+        // Slightly prefer fretted notes over open strings when already high up the neck
         // so high-position phrases stay consistent in tone and position.
-        const highPosOpenPenalty = pos >= 4 ? 1.2 : 0
+        const highPosOpenPenalty = pos >= homeFret + 3 ? 1.2 : 0
         candidates.push({
           stringIndex,
           fret: 0,
@@ -157,7 +166,7 @@ function buildCandidatesForNote(
           isStretch: false,
           stretchAmount: 0,
           unplayable: false,
-          emissionCost: (pos - 1) * 1.1 + highPosOpenPenalty,
+          emissionCost: positionHeightBias(pos, homeFret) + highPosOpenPenalty,
         })
       }
       continue
@@ -183,10 +192,10 @@ function buildCandidatesForNote(
       }
 
       const finger = assignFinger(fret, pos, fingers, instrument.spanMode)
-      const heightBias = (pos - 1) * 1.1
+      const heightBias = positionHeightBias(pos, homeFret)
       const stretchPenalty = stretchAmount * stretchCostWeight
       // Prefer lower fret positions (e.g. fret 2 on E string over fret 9 on A string)
-      const fretCost = fret * 0.35
+      const fretCost = fret * 0.55
 
       candidates.push({
         stringIndex,
@@ -251,20 +260,26 @@ function transitionCost(
 
 /**
  * Evaluates how a single note would behave if the player forced themselves
- * to stay in Position 1 (`handPosition = 1`) for the entire tune.
+ * to stay in Position 1 (`handPosition = instrument.basePositionFret`) for the entire tune.
  */
 function positionOneNoteStats(
   midi: number,
   instrument: ResolvedInstrument,
   comfortSpan: number,
 ): { stretch: number; bestFret: number; unplayable: boolean } {
+  const homeFret = instrument.basePositionFret
   let bestFret = -1
   let bestStretch = Infinity
 
   for (let s = 0; s < instrument.strings.length; s++) {
     const fret = midi - instrument.strings[s]
     if (fret < 0 || fret > instrument.fretCount) continue
-    const stretch = fret === 0 ? 0 : Math.max(0, fret - (1 + comfortSpan))
+    const stretch =
+      fret === 0
+        ? 0
+        : fret < homeFret
+          ? homeFret - fret
+          : Math.max(0, fret - (homeFret + comfortSpan))
     if (stretch < bestStretch || (stretch === bestStretch && fret < bestFret)) {
       bestStretch = stretch
       bestFret = fret
@@ -277,29 +292,38 @@ function positionOneNoteStats(
   return { stretch: bestStretch, bestFret, unplayable: false }
 }
 
-function formatSegmentSummary(seg: Omit<PositionSegment, 'summary'>, comfortSpan: number): string {
+function formatSegmentSummary(
+  seg: Omit<PositionSegment, 'summary'>,
+  comfortSpan: number,
+  basePositionFret: number,
+): string {
   const fretRange = `${seg.handPosition}–${seg.handPosition + comfortSpan}`
+  const posLabel = formatPositionLabel(seg.handPosition, basePositionFret)
   const barRange =
     seg.startBar === seg.endBar
       ? `bar ${seg.startBar + 1}`
       : `bars ${seg.startBar + 1}–${seg.endBar + 1}`
 
-  if (seg.handPosition === 1) {
+  if (seg.handPosition === basePositionFret) {
     if (seg.reachCount === 0) {
-      return `Position 1 (frets ${fretRange}) covers ${barRange} comfortably.`
+      return `${posLabel} (frets ${fretRange}) covers ${barRange} comfortably.`
     }
-    const noun = seg.reachCount === 1 ? 'high-note reach' : 'high-note reaches'
-    return `Stay in Position 1 (${barRange}) with ${seg.reachCount} brief ${noun} instead of shifting.`
+    const noun = seg.reachCount === 1 ? 'reach' : 'reaches'
+    return `Stay in ${posLabel} (frets ${fretRange}, ${barRange}) with ${seg.reachCount} brief ${noun} instead of shifting.`
+  }
+
+  if (seg.handPosition < basePositionFret) {
+    return `Drop to ${posLabel} (frets ${fretRange}) for ${barRange} to cover frequent 1st-fret notes.`
   }
 
   if (seg.baselineHasUnreachableStretch) {
-    return `Shift to Position ${seg.handPosition} (frets ${fretRange}) for ${barRange}: reaches fret ${seg.baselineMaxFret}, out of Position 1 range.`
+    return `Shift to ${posLabel} (frets ${fretRange}) for ${barRange}: reaches fret ${seg.baselineMaxFret}, out of Position 1 range.`
   }
   if (seg.baselineStretchesAvoided > 0) {
     const noun = seg.baselineStretchesAvoided === 1 ? 'stretch' : 'stretches'
-    return `Shift to Position ${seg.handPosition} (frets ${fretRange}) for ${barRange}: avoids ${seg.baselineStretchesAvoided} Position-1 ${noun} up to fret ${seg.baselineMaxFret}.`
+    return `Shift to ${posLabel} (frets ${fretRange}) for ${barRange}: avoids ${seg.baselineStretchesAvoided} Position-1 ${noun} up to fret ${seg.baselineMaxFret}.`
   }
-  return `Position ${seg.handPosition} (frets ${fretRange}) across ${barRange}.`
+  return `${posLabel} (frets ${fretRange}) across ${barRange}.`
 }
 
 /**
@@ -441,7 +465,7 @@ export function mapTuneToFretboard(
       const note = mappedNotes[i]
       if (note.isStretch) reachCount += 1
 
-      if (pos > 1 && !note.unplayable) {
+      if (pos !== instrument.basePositionFret && !note.unplayable) {
         const base = positionOneNoteStats(note.midi, instrument, comfortSpan)
         if (!base.unplayable && base.bestFret > baselineMaxFret) {
           baselineMaxFret = base.bestFret
@@ -470,7 +494,7 @@ export function mapTuneToFretboard(
     }
     segments.push({
       ...baseSeg,
-      summary: formatSegmentSummary(baseSeg, comfortSpan),
+      summary: formatSegmentSummary(baseSeg, comfortSpan, instrument.basePositionFret),
     })
 
     segStart = segEnd + 1

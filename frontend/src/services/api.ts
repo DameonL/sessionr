@@ -591,10 +591,11 @@ export interface PagedResult<T> {
   hasMore: boolean
 }
 
-export const searchTunes = (search: string, type?: string, sort?: string, page = 1, pageSize = 20) => {
+export const searchTunes = (search: string, type?: string, sort?: string, page = 1, pageSize = 20, key?: string) => {
   const params = new URLSearchParams()
   if (search) params.set('search', search)
   if (type) params.set('type', type)
+  if (key) params.set('key', key)
   if (sort) params.set('sort', sort)
   params.set('page', page.toString())
   params.set('pageSize', pageSize.toString())

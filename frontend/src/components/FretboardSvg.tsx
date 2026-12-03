@@ -1,4 +1,4 @@
-import type { ResolvedInstrument } from '../services/fretboardInstruments'
+import { formatPositionLabel, type ResolvedInstrument } from '../services/fretboardInstruments'
 import type { MappedNote } from '../services/fretboardMapper'
 import { spellMidiNote } from '../services/noteSpelling'
 import { midiToNoteName } from '../services/pitchDetector'
@@ -8,7 +8,7 @@ export interface FretboardSvgProps {
   comfortSpan: number
   prefersFlats: boolean
   activeNote: MappedNote | null
-  /** Other notes in the current position segment, rendered as ghost dots to show coverage. */
+  /** Other notes in the current position segment, rendered with note names to show hand coverage. */
   segmentNotes?: MappedNote[]
   onAuditionNote?: (midi: number) => void
 }
@@ -21,8 +21,8 @@ const FIDDLE_GUIDE_FRETS = new Set([2, 4, 5, 7, 9, 10, 12])
  * Interactive SVG fretboard / fingerboard.
  *
  * Strings are drawn top-to-bottom from highest pitch to lowest pitch (standard
- * tablature orientation). Highlights the active hand-position window, the current
- * note's string/fret/finger, reach warnings, and ghost dots for the surrounding phrase.
+ * tablature orientation). Displays the active hand-position window, finger numbers,
+ * note names inside the current passage, and clickable frets for audio auditioning.
  */
 export function FretboardSvg({
   instrument,
@@ -32,21 +32,21 @@ export function FretboardSvg({
   segmentNotes = [],
   onAuditionNote,
 }: FretboardSvgProps) {
-  const { strings, fretCount, fretless } = instrument
+  const { strings, fretCount, fretless, basePositionFret } = instrument
   const stringCount = strings.length
 
   const nutX = 56
   const fretWidth = 42
   const rightPad = 20
-  const topPad = 36
-  const bottomPad = 24
-  const stringGap = stringCount >= 6 ? 24 : 28
+  const topPad = 38
+  const bottomPad = 26
+  const stringGap = stringCount >= 6 ? 26 : 30
 
   const boardWidth = nutX + fretCount * fretWidth + rightPad
-  const firstStringY = topPad + 14
+  const firstStringY = topPad + 16
   const lastStringY = firstStringY + (stringCount - 1) * stringGap
-  const boardTop = firstStringY - 14
-  const boardBottom = lastStringY + 14
+  const boardTop = firstStringY - 16
+  const boardBottom = lastStringY + 16
   const boardHeight = boardBottom + bottomPad
 
   const fretCenterX = (fret: number) => {
@@ -62,21 +62,30 @@ export function FretboardSvg({
     return firstStringY + rowFromTop * stringGap
   }
 
-  const activePos = activeNote ? activeNote.handPosition : 1
+  const activePos = activeNote ? activeNote.handPosition : basePositionFret
   const winStartFret = Math.max(1, activePos)
   const winEndFret = Math.min(fretCount, activePos + comfortSpan)
   const winX = nutX + (winStartFret - 1) * fretWidth + 3
   const winW = Math.max(fretWidth - 6, (winEndFret - winStartFret + 1) * fretWidth - 6)
-  const isShiftedPos = activePos > 1
+  const isShiftedPos = activePos !== basePositionFret
+  const posLabel = formatPositionLabel(activePos, basePositionFret)
 
   // Collect unique ghost positions in the current segment (excluding active note's exact spot)
-  const ghostMap = new Map<string, { stringIndex: number; fret: number; isStretch: boolean }>()
+  const ghostMap = new Map<
+    string,
+    { stringIndex: number; fret: number; midi: number; isStretch: boolean }
+  >()
   for (const n of segmentNotes) {
     if (n.unplayable || n.stringIndex < 0 || n.fret < 0) continue
     if (activeNote && n.stringIndex === activeNote.stringIndex && n.fret === activeNote.fret) continue
     const key = `${n.stringIndex}:${n.fret}`
     if (!ghostMap.has(key)) {
-      ghostMap.set(key, { stringIndex: n.stringIndex, fret: n.fret, isStretch: n.isStretch })
+      ghostMap.set(key, {
+        stringIndex: n.stringIndex,
+        fret: n.fret,
+        midi: n.midi,
+        isStretch: n.isStretch,
+      })
     }
   }
 
@@ -104,6 +113,22 @@ export function FretboardSvg({
           className={fretless ? 'fb-neck fb-neck-fretless' : 'fb-neck'}
         />
 
+        {/* Subtle accidental-fret tint on Fret 1 when Position 1 starts on Fret 2 */}
+        {basePositionFret === 2 && (
+          <g>
+            <rect
+              x={nutX}
+              y={boardTop}
+              width={fretWidth}
+              height={boardBottom - boardTop}
+              className="fb-accidental-fret"
+            />
+            <text x={fretCenterX(1)} y={boardTop - 6} textAnchor="middle" className="fb-accidental-hint">
+              accid.
+            </text>
+          </g>
+        )}
+
         {/* Active hand-position window */}
         <rect
           x={winX}
@@ -115,21 +140,18 @@ export function FretboardSvg({
         />
         <text
           x={winX + winW / 2}
-          y={14}
+          y={15}
           textAnchor="middle"
           className={isShiftedPos ? 'fb-pos-label fb-pos-label-shifted' : 'fb-pos-label'}
         >
-          {`Pos ${activePos} (${fretless ? 'semitones' : 'frets'} ${winStartFret}–${winEndFret})`}
+          {`${posLabel} (${fretless ? 'semitones' : 'frets'} ${winStartFret}–${winEndFret})`}
         </text>
 
         {/* Nut */}
-        <line
-          x1={nutX}
-          y1={boardTop}
-          x2={nutX}
-          y2={boardBottom}
-          className="fb-nut"
-        />
+        <line x1={nutX} y1={boardTop} x2={nutX} y2={boardBottom} className="fb-nut" />
+        <text x={fretCenterX(0)} y={boardBottom + 17} textAnchor="middle" className="fb-fret-num">
+          0
+        </text>
 
         {/* Fret wires (or subtle guide lines on fretless instruments) + fret numbers */}
         {Array.from({ length: fretCount }, (_, i) => i + 1).map((fret) => {
@@ -137,6 +159,7 @@ export function FretboardSvg({
           const cx = fretCenterX(fret)
           const midY = (firstStringY + lastStringY) / 2
           const showGuide = !fretless || FIDDLE_GUIDE_FRETS.has(fret)
+          const inWindow = fret >= winStartFret && fret <= winEndFret
           return (
             <g key={fret}>
               {showGuide && (
@@ -148,7 +171,12 @@ export function FretboardSvg({
                   className={fretless ? 'fb-fret-guide' : 'fb-fret-wire'}
                 />
               )}
-              <text x={cx} y={boardBottom + 16} textAnchor="middle" className="fb-fret-num">
+              <text
+                x={cx}
+                y={boardBottom + 17}
+                textAnchor="middle"
+                className={inWindow ? 'fb-fret-num fb-fret-num-active' : 'fb-fret-num'}
+              >
                 {fret}
               </text>
               {SINGLE_DOT_FRETS.has(fret) && (
@@ -167,11 +195,13 @@ export function FretboardSvg({
         {/* Strings + tuning labels */}
         {strings.map((openMidi, sIdx) => {
           const y = stringY(sIdx)
-          // Slightly thicker stroke for lower strings
-          const thickness = 1.2 + ((stringCount - 1 - sIdx) / Math.max(1, stringCount - 1)) * 0.2 + (sIdx === 0 ? 0.6 : 0)
+          const thickness =
+            1.2 +
+            ((stringCount - 1 - sIdx) / Math.max(1, stringCount - 1)) * 0.2 +
+            (sIdx === 0 ? 0.6 : 0)
           return (
             <g key={sIdx}>
-              <text x={10} y={y + 4} className="fb-string-label">
+              <text x={8} y={y + 4} className="fb-string-label">
                 {midiToNoteName(openMidi)}
               </text>
               <line
@@ -209,15 +239,21 @@ export function FretboardSvg({
             })
           })}
 
-        {/* Segment ghost markers showing notes covered in the current position */}
+        {/* Segment ghost markers showing notes + names covered in the current position */}
         {Array.from(ghostMap.values()).map((g) => (
-          <circle
+          <g
             key={`ghost-${g.stringIndex}-${g.fret}`}
-            cx={fretCenterX(g.fret)}
-            cy={stringY(g.stringIndex)}
-            r={8}
-            className={g.isStretch ? 'fb-ghost-dot fb-ghost-stretch' : 'fb-ghost-dot'}
-          />
+            transform={`translate(${fretCenterX(g.fret)}, ${stringY(g.stringIndex)})`}
+            className="fb-ghost-group"
+          >
+            <circle
+              r={10}
+              className={g.isStretch ? 'fb-ghost-dot fb-ghost-stretch' : 'fb-ghost-dot'}
+            />
+            <text y={3.5} textAnchor="middle" className="fb-ghost-text">
+              {spellMidiNote(g.midi, prefersFlats)}
+            </text>
+          </g>
         ))}
 
         {/* Active note marker */}
@@ -227,17 +263,19 @@ export function FretboardSvg({
             className="fb-active-group"
           >
             <circle
-              r={12}
+              r={13}
               className={
                 activeNote.isStretch
                   ? 'fb-active-dot fb-active-stretch'
                   : activeNote.fret === 0
                     ? 'fb-active-dot fb-active-open'
-                    : 'fb-active-dot'
+                    : isShiftedPos
+                      ? 'fb-active-dot fb-active-shifted'
+                      : 'fb-active-dot'
               }
             />
             <text
-              y={4}
+              y={4.5}
               textAnchor="middle"
               className={activeNote.fret === 0 ? 'fb-active-text fb-active-text-open' : 'fb-active-text'}
             >

@@ -21,30 +21,30 @@ function makeNotes(midis: number[], notesPerBar = 4): TuneScoreNote[] {
 describe('fretboardMapper', () => {
   it('stays in Position 1 and marks a single high note as a Reach rather than shifting twice', () => {
     const mandolin = resolveInstrument('mandolin', 'gdae', DEFAULT_CUSTOM_TUNING)
-    // E5(76=open), F5(77=fret1, anchors Pos 1), G5(79=fret3), A5(81=fret5), C6(84=fret8, 1 fret reach), A5, G5, F5
-    const notes = makeNotes([76, 77, 79, 81, 84, 81, 79, 77])
+    // E5(76=open), F#5(78=fret2), G5(79=fret3), A5(81=fret5), C#6(85=fret9, 1 fret reach above Pos 1 frets 2..8), A5, G5, F#5
+    const notes = makeNotes([76, 78, 79, 81, 85, 81, 79, 78])
     const result = mapTuneToFretboard(notes, {
       instrument: mandolin,
       fingers: 4,
-      comfortSpan: getDefaultComfortSpan(4, mandolin.spanMode), // 6 -> frets 1..7
+      comfortSpan: getDefaultComfortSpan(4, mandolin.spanMode), // 6 -> frets 2..8 in Pos 1
       shiftSensitivity: 'balanced',
     })
 
     expect(result.totalShifts).toBe(0)
     expect(result.totalReaches).toBe(1)
-    expect(result.notes[4].fret).toBe(8)
+    expect(result.notes[4].fret).toBe(9)
     expect(result.notes[4].isStretch).toBe(true)
-    expect(result.notes[4].handPosition).toBe(1)
+    expect(result.notes[4].handPosition).toBe(2)
   })
 
   it('shifts up to cover a sustained high passage cleanly and reports avoided Position-1 stretches', () => {
     const mandolin = resolveInstrument('mandolin', 'gdae', DEFAULT_CUSTOM_TUNING)
-    // Bar 0: 1st pos D5(74) E5(76) F#5(78) G5(79)
-    // Bar 1-2: sustained high phrase A5(81) B5(83) C6(84) D6(86) C6(84) B5(83) A5(81) B5(83)
-    // Bar 3: back to 1st pos G5(79) F#5(78) E5(76) D5(74)
+    // Bar 0: Pos 1 D5(74) E5(76) F#5(78) G5(79)
+    // Bar 1-2: sustained high phrase A5(81) B5(83) C6(84) E6(88=fret 12, out of Pos 1 range) C6(84) B5(83) A5(81) B5(83)
+    // Bar 3: back to Pos 1 G5(79) F#5(78) E5(76) D5(74)
     const notes = makeNotes([
       74, 76, 78, 79,
-      81, 83, 84, 86,
+      81, 83, 84, 88,
       84, 83, 81, 83,
       79, 78, 76, 74,
     ])
@@ -56,7 +56,7 @@ describe('fretboardMapper', () => {
     })
 
     expect(result.totalShifts).toBeGreaterThanOrEqual(2)
-    const highSeg = result.segments.find((s) => s.handPosition > 1)
+    const highSeg = result.segments.find((s) => s.handPosition > mandolin.basePositionFret)
     expect(highSeg).toBeDefined()
     expect(highSeg!.reachCount).toBe(0)
     expect(highSeg!.baselineStretchesAvoided).toBeGreaterThan(0)
@@ -121,5 +121,26 @@ describe('fretboardMapper', () => {
     expect(result.notes[0].unplayable).toBe(true)
     expect(result.notes[0].stringIndex).toBe(-1)
     expect(result.notes[1].unplayable).toBe(false)
+  })
+
+  it('starts Tenor Banjo Position 1 on the 2nd fret and treats a brief 1st-fret accidental as a reach', () => {
+    const banjo = resolveInstrument('tenor-banjo', 'gdae', DEFAULT_CUSTOM_TUNING)
+    // With 3 fingers in fifths-short mode (comfortSpan 5), Pos 1 starts at fret 2 (covers frets 2..7).
+    // On E4 string (64): F#4(66=fret 2), G4(67=fret 3), A4(69=fret 5), B4(71=fret 7), plus one accidental F4(65=fret 1).
+    const notes = makeNotes([64, 66, 67, 69, 71, 65, 66, 64])
+    const result = mapTuneToFretboard(notes, {
+      instrument: banjo,
+      fingers: 3,
+      comfortSpan: getDefaultComfortSpan(3, banjo.spanMode), // 5 -> frets 2..7
+      shiftSensitivity: 'balanced',
+    })
+
+    expect(result.totalShifts).toBe(0)
+    expect(result.notes.every((n) => n.handPosition === 2)).toBe(true)
+    expect(result.notes[4].fret).toBe(7)
+    expect(result.notes[4].isStretch).toBe(false) // fret 7 fits comfortably in Pos 1 (2..7)
+    expect(result.notes[5].fret).toBe(1)
+    expect(result.notes[5].isStretch).toBe(true) // 1st-fret accidental is a backward reach from Pos 1
+    expect(result.segments[0].summary).toContain('Pos 1 (frets 2–7')
   })
 })

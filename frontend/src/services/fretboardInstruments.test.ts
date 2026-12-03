@@ -3,6 +3,8 @@ import {
   DEFAULT_CUSTOM_TUNING,
   INSTRUMENT_PRESETS,
   clampComfortSpan,
+  formatPositionLabel,
+  formatShortPositionTag,
   formatTuningStrings,
   getDefaultComfortSpan,
   resolveInstrument,
@@ -39,7 +41,23 @@ describe('fretboardInstruments', () => {
 
     const fallback = resolveInstrument('unknown', 'missing', DEFAULT_CUSTOM_TUNING)
     expect(fallback.id).toBe('fiddle')
+    expect(fallback.basePositionFret).toBe(2)
     expect(fallback.strings).toEqual([55, 62, 69, 76])
+
+    const banjo = resolveInstrument('tenor-banjo', 'gdae', DEFAULT_CUSTOM_TUNING)
+    expect(banjo.basePositionFret).toBe(2)
+    expect(formatPositionLabel(2, banjo.basePositionFret)).toBe('Pos 1')
+    expect(formatPositionLabel(5, banjo.basePositionFret)).toBe('Pos 4')
+    expect(formatPositionLabel(1, banjo.basePositionFret)).toBe('Half Pos')
+    expect(formatShortPositionTag(2, banjo.basePositionFret)).toBe('P1')
+    expect(formatShortPositionTag(1, banjo.basePositionFret)).toBe('½')
+
+    expect(resolveInstrument('tenor-banjo', 'dgbe', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(1)
+    expect(resolveInstrument('mandolin', 'gdae', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(2)
+    expect(resolveInstrument('bouzouki', 'gdad', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(2)
+    expect(resolveInstrument('octave-mandolin', 'gdae', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(2)
+    expect(resolveInstrument('guitar', 'eadgbe', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(1)
+    expect(resolveInstrument('guitar', 'dadgad', DEFAULT_CUSTOM_TUNING).basePositionFret).toBe(2)
   })
 
   it('resolves custom tunings with clamped MIDI values and string counts', () => {

@@ -19,6 +19,8 @@ export interface TuningPreset {
   label: string
   /** Open string MIDI pitches ordered from lowest-pitched string to highest-pitched string. */
   strings: number[]
+  /** Optional override for which fret Position 1 starts on in this tuning. */
+  basePositionFret?: number
 }
 
 export interface InstrumentPreset {
@@ -26,6 +28,8 @@ export interface InstrumentPreset {
   label: string
   fretless: boolean
   fretCount: number
+  /** Default fret number where Position 1 starts (2 for 5ths/Irish-modal tunings, 1 for standard 4ths/guitar). */
+  basePositionFret: number
   defaultSpanMode: SpanMode
   /** General MIDI program number used when previewing notes on this instrument. */
   midiProgram: number
@@ -37,6 +41,7 @@ export interface CustomTuningConfig {
   strings: number[]
   fretless: boolean
   fretCount: number
+  basePositionFret?: number
   spanMode: SpanMode
 }
 
@@ -53,6 +58,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Fiddle / Violin',
     fretless: true,
     fretCount: 14,
+    basePositionFret: 2,
     defaultSpanMode: 'fifths-short',
     midiProgram: 110,
     tunings: [
@@ -68,6 +74,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Mandolin',
     fretless: false,
     fretCount: 17,
+    basePositionFret: 2,
     defaultSpanMode: 'fifths-short',
     midiProgram: 25,
     tunings: [
@@ -81,6 +88,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Octave Mandolin',
     fretless: false,
     fretCount: 19,
+    basePositionFret: 2,
     defaultSpanMode: 'one-per-fret',
     midiProgram: 25,
     tunings: [
@@ -93,12 +101,13 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Tenor Banjo',
     fretless: false,
     fretCount: 19,
+    basePositionFret: 2,
     defaultSpanMode: 'fifths-short',
     midiProgram: 105,
     tunings: [
       { id: 'gdae', label: 'Irish (GDAE)', strings: [43, 50, 57, 64] },
       { id: 'cgda', label: 'Standard / Jazz (CGDA)', strings: [48, 55, 62, 69] },
-      { id: 'dgbe', label: 'Chicago (DGBE)', strings: [50, 55, 59, 64] },
+      { id: 'dgbe', label: 'Chicago (DGBE)', strings: [50, 55, 59, 64], basePositionFret: 1 },
     ],
   },
   {
@@ -106,6 +115,7 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Irish Bouzouki',
     fretless: false,
     fretCount: 20,
+    basePositionFret: 2,
     defaultSpanMode: 'one-per-fret',
     midiProgram: 25,
     tunings: [
@@ -120,11 +130,12 @@ export const INSTRUMENT_PRESETS: InstrumentPreset[] = [
     label: 'Guitar',
     fretless: false,
     fretCount: 20,
+    basePositionFret: 1,
     defaultSpanMode: 'one-per-fret',
     midiProgram: 25,
     tunings: [
       { id: 'eadgbe', label: 'Standard (EADGBE)', strings: [40, 45, 50, 55, 59, 64] },
-      { id: 'dadgad', label: 'DADGAD', strings: [38, 45, 50, 55, 57, 62] },
+      { id: 'dadgad', label: 'DADGAD', strings: [38, 45, 50, 55, 57, 62], basePositionFret: 2 },
       { id: 'drop-d', label: 'Drop D (DADGBE)', strings: [38, 45, 50, 55, 59, 64] },
       { id: 'open-g', label: 'Open G (DGDGBD)', strings: [38, 43, 50, 55, 59, 62] },
       { id: 'open-d', label: 'Open D (DADF#AD)', strings: [38, 45, 50, 54, 57, 62] },
@@ -136,6 +147,7 @@ export const DEFAULT_CUSTOM_TUNING: CustomTuningConfig = {
   strings: [55, 62, 69, 76],
   fretless: false,
   fretCount: 19,
+  basePositionFret: 2,
   spanMode: 'one-per-fret',
 }
 
@@ -173,8 +185,25 @@ export interface ResolvedInstrument {
   strings: number[]
   fretless: boolean
   fretCount: number
+  /** Fret number where Position 1 starts (2 for Tenor Banjo, 1 for other instruments). */
+  basePositionFret: number
   spanMode: SpanMode
   midiProgram: number
+}
+
+/**
+ * Formats a human-readable position label (e.g. "Pos 1", "Pos 2", or "Half Pos")
+ * from the index-finger base fret and the instrument's Position-1 starting fret.
+ */
+export function formatPositionLabel(baseFret: number, basePositionFret = 1): string {
+  if (baseFret < basePositionFret) return 'Half Pos'
+  return `Pos ${baseFret - basePositionFret + 1}`
+}
+
+/** Compact position tag for narrow tablature columns (e.g. "P1", "P4", "½"). */
+export function formatShortPositionTag(baseFret: number, basePositionFret = 1): string {
+  if (baseFret < basePositionFret) return '½'
+  return `P${baseFret - basePositionFret + 1}`
 }
 
 export function resolveInstrument(
@@ -194,6 +223,7 @@ export function resolveInstrument(
       strings,
       fretless: custom.fretless,
       fretCount: Math.max(12, Math.min(24, Math.round(custom.fretCount))),
+      basePositionFret: custom.basePositionFret === 2 ? 2 : 1,
       spanMode: custom.spanMode,
       midiProgram: custom.fretless ? 110 : 25,
     }
@@ -208,6 +238,7 @@ export function resolveInstrument(
     strings: tuning.strings,
     fretless: preset.fretless,
     fretCount: preset.fretCount,
+    basePositionFret: tuning.basePositionFret ?? preset.basePositionFret,
     spanMode: preset.defaultSpanMode,
     midiProgram: preset.midiProgram,
   }
