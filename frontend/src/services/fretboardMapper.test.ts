@@ -143,4 +143,21 @@ describe('fretboardMapper', () => {
     expect(result.notes[5].isStretch).toBe(true) // 1st-fret accidental is a backward reach from Pos 1
     expect(result.segments[0].summary).toContain('Pos 1 (frets 2–7')
   })
+
+  it('shifts across all four notes of a high b-a-f#-b figure instead of stretching first and shifting last', () => {
+    const bouzouki = resolveInstrument('bouzouki', 'gdae', DEFAULT_CUSTOM_TUNING)
+    // "dB B2 | bafb | afec" (GDAE -1 octave): B3(59) d4(62) b4(71) a4(69) f#4(66) b4(71) a4(69) f#4(66) e4(64) c#4(61)
+    const notes = makeNotes([62, 59, 59, 59, 71, 69, 66, 71, 69, 66, 64, 61])
+    const result = mapTuneToFretboard(notes, {
+      instrument: bouzouki,
+      fingers: 4,
+      comfortSpan: getDefaultComfortSpan(4, bouzouki.spanMode), // 3 -> 4-fret window
+      shiftSensitivity: 'balanced',
+    })
+
+    // All 4 notes of b-a-f#-b (indices 4..7) should be covered in one shifted hand position (> Pos 1)
+    const bafbPositions = result.notes.slice(4, 8).map((n) => n.handPosition)
+    expect(new Set(bafbPositions).size).toBe(1)
+    expect(bafbPositions[0]).toBeGreaterThan(bouzouki.basePositionFret)
+  })
 })

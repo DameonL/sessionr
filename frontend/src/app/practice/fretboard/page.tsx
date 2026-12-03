@@ -6,12 +6,12 @@ import {
   TUNE_STATUSES,
   TUNE_TYPES,
   formatTuneType,
-  getFullRepertoire,
   getRepertoireItem,
+  getRepertoireList,
   getRepertoireTuneIds,
   getTuneDetails,
   searchTunes,
-  type RepertoireItem,
+  type RepertoireListItem,
   type TuneSummary,
 } from '../../../services/api'
 import { titleSortKey } from '../../../services/titleSort'
@@ -40,7 +40,7 @@ const COMMON_LIBRARY_KEYS = [
   'G', 'Gdor', 'Gm', 'Gmix',
 ]
 
-function getRepertoireSortKey(item: RepertoireItem, field: RepertoireSortField): string {
+function getRepertoireSortKey(item: RepertoireListItem, field: RepertoireSortField): string {
   return field === 'title' ? titleSortKey(item.title) : (item[field] || '').toLowerCase()
 }
 
@@ -53,7 +53,7 @@ export default function FretboardPage() {
   const paramTuneId = searchParams.get('tuneId')
   const urlSource = searchParams.get('source')
 
-  const [selectedRepertoire, setSelectedRepertoire] = useState<RepertoireItem | null>(null)
+  const [selectedUserTuneId, setSelectedUserTuneId] = useState<string | null>(null)
   const [selectedLibraryTune, setSelectedLibraryTune] = useState<TuneSummary | null>(null)
 
   const source: PickerSource =
@@ -78,11 +78,11 @@ export default function FretboardPage() {
     return <div className="spinner-row"><Spinner /></div>
   }
 
-  const activeUserTuneId = selectedRepertoire?.userTuneId ?? (userId ? paramUserTuneId : null)
+  const activeUserTuneId = selectedUserTuneId ?? (userId ? paramUserTuneId : null)
   const activeTuneId = selectedLibraryTune?.tuneId ?? (!activeUserTuneId ? paramTuneId : null)
 
   function clearSelection() {
-    setSelectedRepertoire(null)
+    setSelectedUserTuneId(null)
     setSelectedLibraryTune(null)
     if (paramUserTuneId || paramTuneId) {
       setParams({ userTuneId: '', tuneId: '' })
@@ -107,7 +107,7 @@ export default function FretboardPage() {
         <div className="detail-controls" style={{ marginBottom: '1rem' }}>
           <button type="button" onClick={clearSelection}>← Choose another tune</button>
         </div>
-        <RepertoireFretboardLoader userTuneId={activeUserTuneId} initialItem={selectedRepertoire} />
+        <RepertoireFretboardLoader userTuneId={activeUserTuneId} />
       </div>
     )
   }
@@ -150,7 +150,7 @@ export default function FretboardPage() {
       )}
 
       {userId && source === 'repertoire' ? (
-        <RepertoirePicker userId={userId} onPick={(item) => setSelectedRepertoire(item)} />
+        <RepertoirePicker userId={userId} onPick={(item) => setSelectedUserTuneId(item.userTuneId)} />
       ) : (
         <PublicTunePicker userId={userId} onPick={(tune) => setSelectedLibraryTune(tune)} />
       )}
@@ -163,7 +163,7 @@ function RepertoirePicker({
   onPick,
 }: {
   userId: string
-  onPick: (item: RepertoireItem) => void
+  onPick: (item: RepertoireListItem) => void
 }) {
   const { searchParams, setParams } = useQueryFilters()
   const search = searchParams.get('q') ?? ''
@@ -173,31 +173,25 @@ function RepertoirePicker({
   const sortField = (searchParams.get('sort') as RepertoireSortField) || 'title'
   const sortDirection = (searchParams.get('dir') as SortDirection) || 'asc'
 
-  const repertoire = useQuery({
-    queryKey: ['repertoire', userId],
-    queryFn: getFullRepertoire,
+  const repertoireQuery = useInfiniteQuery({
+    queryKey: ['repertoire', userId, search, filterType, filterStatus],
+    queryFn: ({ pageParam = 1 }) =>
+      getRepertoireList(search, filterType, filterStatus, pageParam as number, 20),
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
+    initialPageParam: 1,
   })
 
+  const allRepertoireItems = repertoireQuery.data?.pages.flatMap((p) => p.items) ?? []
+
   const availableKeys = useMemo(
-    () => [...new Set((repertoire.data ?? []).map((item) => item.key).filter(Boolean))].sort(),
-    [repertoire.data],
+    () => [...new Set(allRepertoireItems.map((item) => item.key).filter(Boolean))].sort(),
+    [allRepertoireItems],
   )
 
   const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return (repertoire.data ?? [])
+    return allRepertoireItems
       .filter((item) => {
-        if (filterType && item.tuneType !== filterType) return false
         if (filterKey && item.key !== filterKey) return false
-        if (filterStatus && item.status !== filterStatus) return false
-        if (
-          q &&
-          !item.title.toLowerCase().includes(q) &&
-          !item.key.toLowerCase().includes(q) &&
-          !formatTuneType(item.tuneType).toLowerCase().includes(q)
-        ) {
-          return false
-        }
         return true
       })
       .sort((a, b) => {
@@ -207,7 +201,7 @@ function RepertoirePicker({
         const result = left < right ? -1 : 1
         return sortDirection === 'asc' ? result : -result
       })
-  }, [repertoire.data, search, filterType, filterKey, filterStatus, sortField, sortDirection])
+  }, [allRepertoireItems, filterKey, sortField, sortDirection])
 
   const hasFilters = Boolean(search || filterType || filterKey || filterStatus)
 
@@ -284,8 +278,8 @@ function RepertoirePicker({
         )}
       </div>
 
-      {repertoire.isLoading && <div className="spinner-row"><Spinner /></div>}
-      {repertoire.isError && <p className="error">Could not load your tunebook.</p>}
+      {repertoireQuery.isPending && <div className="spinner-row"><Spinner /></div>}
+      {repertoireQuery.isError && <p className="error">Could not load your tunebook.</p>}
 
       <ul className="tune-list">
         {filteredItems.map((r) => (
@@ -301,7 +295,13 @@ function RepertoirePicker({
         ))}
       </ul>
 
-      {repertoire.isSuccess && filteredItems.length === 0 && (
+      <InfiniteScrollSentinel
+        hasMore={repertoireQuery.hasNextPage}
+        isLoadingMore={repertoireQuery.isFetchingNextPage}
+        onLoadMore={() => repertoireQuery.fetchNextPage()}
+      />
+
+      {!repertoireQuery.isPending && filteredItems.length === 0 && (
         <p className="tune-meta">
           {hasFilters
             ? 'No tunes match.'
@@ -463,18 +463,15 @@ function PublicTunePicker({
 
 function RepertoireFretboardLoader({
   userTuneId,
-  initialItem,
 }: {
   userTuneId: string
-  initialItem: RepertoireItem | null
 }) {
   const query = useQuery({
     queryKey: ['repertoire-item', userTuneId],
     queryFn: () => getRepertoireItem(userTuneId),
-    enabled: !initialItem || !(initialItem.abcText ?? initialItem.abc),
   })
 
-  const item = initialItem?.abcText || initialItem?.abc ? initialItem : query.data
+  const item = query.data
   if (!item && query.isLoading) return <div className="spinner-row"><Spinner /></div>
   if (!item && query.isError) return <p className="error">Could not load this tune.</p>
   if (!item) return null

@@ -88,9 +88,17 @@ interface CandidateState {
 }
 
 const SENSITIVITY_WEIGHTS: Record<ShiftSensitivity, { shiftCost: number; stretchCost: number }> = {
-  stay: { shiftCost: 16, stretchCost: 8 },
-  balanced: { shiftCost: 12, stretchCost: 15 },
-  shift: { shiftCost: 8, stretchCost: 22 },
+  stay: { shiftCost: 18, stretchCost: 8 },
+  balanced: { shiftCost: 13, stretchCost: 13 },
+  shift: { shiftCost: 9, stretchCost: 20 },
+}
+
+function stretchPenaltyCost(stretchAmount: number, stretchCostWeight: number): number {
+  if (stretchAmount <= 0) return 0
+  // Reaching 2+ frets outside the hand window is disproportionately harder than a 1-fret extension.
+  return stretchAmount === 1
+    ? stretchCostWeight
+    : stretchCostWeight * (1 + (stretchAmount - 1) * 1.8)
 }
 
 export function assignFinger(
@@ -108,10 +116,10 @@ export function assignFinger(
 }
 
 function positionHeightBias(pos: number, homeFret: number): number {
-  if (pos >= homeFret) return (pos - homeFret) * 1.1
+  if (pos >= homeFret) return (pos - homeFret) * 0.7
   // Positions below Position 1 (e.g. Half Position on Tenor Banjo at fret 1) carry a slight
   // preference bias so isolated 1st-fret accidentals stay in Position 1 as a backward reach.
-  return (homeFret - pos) * 1.6
+  return (homeFret - pos) * 1.4
 }
 
 function buildCandidatesForNote(
@@ -193,9 +201,9 @@ function buildCandidatesForNote(
 
       const finger = assignFinger(fret, pos, fingers, instrument.spanMode)
       const heightBias = positionHeightBias(pos, homeFret)
-      const stretchPenalty = stretchAmount * stretchCostWeight
-      // Prefer lower fret positions (e.g. fret 2 on E string over fret 9 on A string)
-      const fretCost = fret * 0.55
+      const stretchPenalty = stretchPenaltyCost(stretchAmount, stretchCostWeight)
+      // Gentle tiebreaker preferring lower frets without penalizing shifted phrases on lower strings
+      const fretCost = fret * 0.3
 
       candidates.push({
         stringIndex,
@@ -220,6 +228,7 @@ function transitionCost(
   currBar: number,
   isTieContinuation: boolean,
   shiftBaseCost: number,
+  spanMode: SpanMode,
 ): number {
   if (isTieContinuation && !prev.unplayable && !curr.unplayable) {
     if (prev.stringIndex !== curr.stringIndex || prev.fret !== curr.fret) {
@@ -230,7 +239,7 @@ function transitionCost(
   let cost = 0
   if (prev.handPosition !== curr.handPosition) {
     const distance = Math.abs(curr.handPosition - prev.handPosition)
-    let shiftCost = shiftBaseCost + distance * 1.1
+    let shiftCost = shiftBaseCost + distance * 0.65
     // Shifting while an open string sounds is far smoother in practice.
     if (prev.fret === 0 || curr.fret === 0) {
       shiftCost *= 0.6
@@ -249,7 +258,8 @@ function transitionCost(
       prev.fret > 0 &&
       curr.fret > 0 &&
       prev.fret !== curr.fret &&
-      prev.finger === curr.finger
+      prev.finger === curr.finger &&
+      (spanMode === 'one-per-fret' || Math.abs(curr.fret - prev.fret) > 1)
     ) {
       cost += 1.5
     }
@@ -369,16 +379,26 @@ export function mapTuneToFretboard(
   )
 
   const n = scoreNotes.length
-  const dpCosts: number[][] = Array.from({ length: n }, (_, i) =>
-    new Array<number>(layers[i].length).fill(Infinity),
+  // Track [noteIndex][candidateIndex][justShifted: 0 | 1] so we can penalize 1-note ping-pong shifts.
+  const dpCosts: number[][][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: layers[i].length }, () => [Infinity, Infinity]),
   )
-  const backPointers: number[][] = Array.from({ length: n }, (_, i) =>
-    new Array<number>(layers[i].length).fill(-1),
+  const backPointers: Array<Array<[number, number]>> = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: layers[i].length }, () => [-1, 0]),
+  )
+  const backPointersShifted: Array<Array<[number, number]>> = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: layers[i].length }, () => [-1, 0]),
   )
 
   for (let c = 0; c < layers[0].length; c++) {
-    dpCosts[0][c] = layers[0][c].emissionCost
+    const pos = layers[0][c].handPosition
+    const startDist = Math.abs(pos - instrument.basePositionFret)
+    const startPenalty =
+      startDist > 0 ? Math.min(weights.shiftCost * 0.7, startDist * 4.5) : 0
+    dpCosts[0][c][0] = layers[0][c].emissionCost + startPenalty
   }
+
+  const QUICK_RETURN_PENALTY = 14
 
   for (let i = 1; i < n; i++) {
     const prevLayer = layers[i - 1]
@@ -389,38 +409,72 @@ export function mapTuneToFretboard(
 
     for (let c = 0; c < currLayer.length; c++) {
       const curr = currLayer[c]
-      let bestPrevCost = Infinity
-      let bestPrevIdx = 0
+      let bestSameCost = Infinity
+      let bestSamePrev: [number, number] = [0, 0]
+      let bestShiftCost = Infinity
+      let bestShiftPrev: [number, number] = [0, 0]
 
       for (let p = 0; p < prevLayer.length; p++) {
-        const prevCost = dpCosts[i - 1][p]
-        if (!Number.isFinite(prevCost)) continue
-        const total =
-          prevCost +
-          transitionCost(prevLayer[p], curr, prevBar, currBar, isTie, weights.shiftCost) +
-          curr.emissionCost
-        if (total < bestPrevCost) {
-          bestPrevCost = total
-          bestPrevIdx = p
+        const prev = prevLayer[p]
+        const shiftedNow = curr.handPosition !== prev.handPosition
+        const baseTrans =
+          transitionCost(
+            prev,
+            curr,
+            prevBar,
+            currBar,
+            isTie,
+            weights.shiftCost,
+            instrument.spanMode,
+          ) + curr.emissionCost
+
+        for (const prevWasShift of [0, 1] as const) {
+          const prevCost = dpCosts[i - 1][p][prevWasShift]
+          if (!Number.isFinite(prevCost)) continue
+
+          const pingPongPenalty =
+            prevWasShift === 1 && shiftedNow ? QUICK_RETURN_PENALTY : 0
+          const total = prevCost + baseTrans + pingPongPenalty
+
+          if (shiftedNow) {
+            if (total < bestShiftCost) {
+              bestShiftCost = total
+              bestShiftPrev = [p, prevWasShift]
+            }
+          } else if (total < bestSameCost) {
+            bestSameCost = total
+            bestSamePrev = [p, prevWasShift]
+          }
         }
       }
 
-      dpCosts[i][c] = bestPrevCost
-      backPointers[i][c] = bestPrevIdx
+      dpCosts[i][c][0] = bestSameCost
+      backPointers[i][c] = bestSamePrev
+      dpCosts[i][c][1] = bestShiftCost
+      backPointersShifted[i][c] = bestShiftPrev
     }
   }
 
   // Backtrack best state sequence
   const chosenIndices = new Array<number>(n).fill(0)
   let bestFinalCost = Infinity
+  let currShiftBit = 0
   for (let c = 0; c < layers[n - 1].length; c++) {
-    if (dpCosts[n - 1][c] < bestFinalCost) {
-      bestFinalCost = dpCosts[n - 1][c]
-      chosenIndices[n - 1] = c
+    for (const bit of [0, 1] as const) {
+      if (dpCosts[n - 1][c][bit] < bestFinalCost) {
+        bestFinalCost = dpCosts[n - 1][c][bit]
+        chosenIndices[n - 1] = c
+        currShiftBit = bit
+      }
     }
   }
   for (let i = n - 1; i > 0; i--) {
-    chosenIndices[i - 1] = backPointers[i][chosenIndices[i]]
+    const [prevIdx, prevBit] =
+      currShiftBit === 1
+        ? backPointersShifted[i][chosenIndices[i]]
+        : backPointers[i][chosenIndices[i]]
+    chosenIndices[i - 1] = prevIdx
+    currShiftBit = prevBit
   }
 
   const mappedNotes: MappedNote[] = scoreNotes.map((sn, i) => {
