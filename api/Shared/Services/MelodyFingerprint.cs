@@ -150,6 +150,32 @@ public static class MelodyFingerprint
         return parsed.ToArray();
     }
 
+    /// <summary>
+    /// Zero-allocation span parser mirroring <see cref="ParseIntervalString"/>, appending
+    /// parsed intervals into <paramref name="destination"/> as <see cref="sbyte"/> (lossless
+    /// for MIDI semitone differences in [-127, 127]). Avoids <c>string.Split</c> churn when
+    /// streaming tens of thousands of fingerprints into <see cref="TuneMatchIndex"/>.
+    /// </summary>
+    public static int ParseIntervalsInto(ReadOnlySpan<char> s, List<sbyte> destination)
+    {
+        destination.Clear();
+        if (s.IsEmpty) return 0;
+
+        var start = 0;
+        while (start < s.Length)
+        {
+            var comma = s[start..].IndexOf(',');
+            var token = (comma < 0 ? s[start..] : s.Slice(start, comma)).Trim();
+            if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            {
+                destination.Add((sbyte)Math.Clamp(value, sbyte.MinValue, sbyte.MaxValue));
+            }
+            if (comma < 0) break;
+            start += comma + 1;
+        }
+        return destination.Count;
+    }
+
     /// <summary>Side length of the pitch-class transition matrix, and its flattened size.</summary>
     private const int PitchClasses = 12;
     private const int ProfileCells = PitchClasses * PitchClasses;
@@ -235,6 +261,62 @@ public static class MelodyFingerprint
         return any ? parsed : null;
     }
 
+    private const double InvUShortMax = 1.0 / ushort.MaxValue;
+
+    /// <summary>
+    /// Zero-allocation span parser mirroring <see cref="ParsePitchClassProfile"/>, writing only
+    /// the stored sparse cells into <paramref name="cells"/> and <paramref name="values"/>
+    /// (quantized onto <c>0..65535</c> for <c>[0, 1]</c>, max error &lt; 1e-5). Clears both
+    /// destinations and returns <see langword="false"/> on any malformed token.
+    /// </summary>
+    public static bool ParseSparsePitchClassProfileInto(
+        ReadOnlySpan<char> s,
+        List<byte> cells,
+        List<ushort> values)
+    {
+        cells.Clear();
+        values.Clear();
+        var trimmedAll = s.Trim();
+        if (trimmedAll.IsEmpty) return false;
+
+        var start = 0;
+        while (start < s.Length)
+        {
+            var comma = s[start..].IndexOf(',');
+            var part = comma < 0 ? s[start..] : s.Slice(start, comma);
+            var separator = part.IndexOf(':');
+            if (separator <= 0)
+            {
+                cells.Clear();
+                values.Clear();
+                return false;
+            }
+
+            if (!int.TryParse(part[..separator].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var index)
+                || index < 0 || index >= ProfileCells)
+            {
+                cells.Clear();
+                values.Clear();
+                return false;
+            }
+
+            if (!double.TryParse(part[(separator + 1)..].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+            {
+                cells.Clear();
+                values.Clear();
+                return false;
+            }
+
+            cells.Add((byte)index);
+            values.Add((ushort)Math.Clamp(Math.Round(value * ushort.MaxValue), 0, ushort.MaxValue));
+
+            if (comma < 0) break;
+            start += comma + 1;
+        }
+
+        return cells.Count > 0;
+    }
+
     /// <summary>
     /// Cosine similarity (0-1) between two pitch-class transition profiles, maximised over all
     /// twelve transpositions.
@@ -260,6 +342,42 @@ public static class MelodyFingerprint
                     var rotated = ((from + rotation) % PitchClasses) * PitchClasses + (to + rotation) % PitchClasses;
                     dot += query[from * PitchClasses + to] * candidate[rotated];
                 }
+            }
+            if (dot > best) best = dot;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Sparse counterpart to <see cref="PitchClassSimilarity(double[], double[])"/> operating
+    /// directly on the non-zero quantized cells stored by <see cref="TuneMatchIndex"/>.
+    /// Evaluates only non-zero transitions across all 12 transpositions (~4-5x faster and
+    /// mathematically equivalent to the dense 144-cell dot product within quantization error).
+    /// </summary>
+    public static double PitchClassSimilarity(
+        double[] query,
+        ReadOnlySpan<byte> candidateCells,
+        ReadOnlySpan<ushort> candidateValues)
+    {
+        if (query.Length != ProfileCells || candidateCells.IsEmpty || candidateCells.Length != candidateValues.Length)
+        {
+            return 0;
+        }
+
+        var best = 0.0;
+        for (var rotation = 0; rotation < PitchClasses; rotation++)
+        {
+            var dot = 0.0;
+            for (var k = 0; k < candidateCells.Length; k++)
+            {
+                var cell = candidateCells[k];
+                var from = cell / PitchClasses;
+                var to = cell - (from * PitchClasses);
+                var qFrom = from + rotation;
+                if (qFrom >= PitchClasses) qFrom -= PitchClasses;
+                var qTo = to + rotation;
+                if (qTo >= PitchClasses) qTo -= PitchClasses;
+                dot += query[qFrom * PitchClasses + qTo] * (candidateValues[k] * InvUShortMax);
             }
             if (dot > best) best = dot;
         }
@@ -298,6 +416,31 @@ public static class MelodyFingerprint
         var similarity = PitchClassSimilarity(query, candidate);
         var scaled = Math.Clamp((similarity - PitchClassFloor) / (1 - PitchClassFloor), 0, 1) * 100;
         return alignmentConfidence * (1 - PitchClassWeight) + scaled * PitchClassWeight;
+    }
+
+    /// <summary>Sparse-candidate overload of <see cref="FusedConfidence(double, double[]?, double[]?)"/>.</summary>
+    public static double FusedConfidence(
+        double alignmentConfidence,
+        double[]? query,
+        ReadOnlySpan<byte> candidateCells,
+        ReadOnlySpan<ushort> candidateValues)
+    {
+        if (query is null || candidateCells.IsEmpty) return alignmentConfidence;
+
+        var similarity = PitchClassSimilarity(query, candidateCells, candidateValues);
+        var scaled = Math.Clamp((similarity - PitchClassFloor) / (1 - PitchClassFloor), 0, 1) * 100;
+        return alignmentConfidence * (1 - PitchClassWeight) + scaled * PitchClassWeight;
+    }
+
+    /// <summary>Hashes a single k-length shingle window of signed semitone intervals.</summary>
+    public static long HashShingle(ReadOnlySpan<sbyte> window)
+    {
+        long hash = 17;
+        for (var j = 0; j < window.Length; j++)
+        {
+            hash = hash * 31 + window[j];
+        }
+        return hash;
     }
 
     /// <summary>Hashes every length-<see cref="ShingleLength"/> window of consecutive intervals.</summary>
@@ -418,6 +561,142 @@ public static class MelodyFingerprint
                     {
                         ornamentSum += query[i - k];
                         var ornamentDelta = ornamentSum - candidate[j - 1];
+                        var ornamentScore = ornamentDelta == 0 ? ExactMatchScore
+                            : Math.Abs(ornamentDelta) == 12 || Math.Abs(ornamentDelta) == 24 ? OctaveErrorScore
+                            : (int?)null;
+                        if (ornamentScore is null) continue;
+
+                        var kRow = ((i - k) % ringRows) * cols;
+                        var ornamentVal = h[kRow + j - 1] + ornamentScore.Value;
+                        if (ornamentVal > best) { best = ornamentVal; bestCellLen = hLen[kRow + j - 1] + k; }
+                    }
+
+                    h[curRow + j] = best;
+                    hLen[curRow + j] = best == 0 ? 0 : bestCellLen;
+
+                    if (best > bestScore)
+                    {
+                        bestScore = best;
+                        bestLen = bestCellLen;
+                    }
+                }
+            }
+
+            return new AlignmentResult(bestScore, bestLen);
+        }
+        finally
+        {
+            pool.Return(h);
+            pool.Return(hLen);
+            pool.Return(e);
+            pool.Return(eLen);
+        }
+    }
+
+    /// <summary>
+    /// Compact <see cref="sbyte"/> candidate overload of <see cref="LocalAlign(int[], int[])"/>
+    /// with optional in-place virtual tiling (equivalent to <see cref="TileToAtLeast"/> without
+    /// allocating a tiled array per candidate).
+    /// </summary>
+    public static AlignmentResult LocalAlign(
+        ReadOnlySpan<int> query,
+        ReadOnlySpan<sbyte> candidate,
+        bool tileToQueryLength = false)
+    {
+        if (query.IsEmpty || candidate.IsEmpty) return new AlignmentResult(0, 0);
+
+        var effectiveCandidateLength = candidate.Length;
+        if (tileToQueryLength && effectiveCandidateLength < query.Length)
+        {
+            var laps = (query.Length + effectiveCandidateLength - 1) / effectiveCandidateLength;
+            effectiveCandidateLength *= laps;
+        }
+
+        const int ringRows = OrnamentConsolidationMax + 1;
+        var rows = query.Length + 1;
+        var cols = effectiveCandidateLength + 1;
+        var ringSize = ringRows * cols;
+
+        var pool = ArrayPool<int>.Shared;
+        var h = pool.Rent(ringSize);
+        var hLen = pool.Rent(ringSize);
+        var e = pool.Rent(cols);
+        var eLen = pool.Rent(cols);
+
+        try
+        {
+            Array.Clear(h, 0, ringSize);
+            Array.Clear(hLen, 0, ringSize);
+
+            const int negInf = int.MinValue / 4;
+            Array.Fill(e, negInf, 0, cols);
+            Array.Clear(eLen, 0, cols);
+
+            var bestScore = 0;
+            var bestLen = 0;
+            var rawCandidateLength = candidate.Length;
+
+            for (var i = 1; i < rows; i++)
+            {
+                var curRow = (i % ringRows) * cols;
+                var prevRow = ((i - 1) % ringRows) * cols;
+                h[curRow] = 0;
+                hLen[curRow] = 0;
+
+                var fVal = negInf;
+                var fLenVal = 0;
+                var qVal = query[i - 1];
+                var candIdx = 0;
+
+                for (var j = 1; j < cols; j++)
+                {
+                    var candVal = (int)candidate[candIdx];
+                    if (++candIdx == rawCandidateLength) candIdx = 0;
+
+                    var eOpen = h[prevRow + j] + GapOpenScore;
+                    var eExtend = e[j] + GapExtendScore;
+                    if (eOpen >= eExtend)
+                    {
+                        e[j] = eOpen;
+                        eLen[j] = hLen[prevRow + j] + 1;
+                    }
+                    else
+                    {
+                        e[j] = eExtend;
+                        eLen[j] = eLen[j] + 1;
+                    }
+
+                    var fOpen = h[curRow + j - 1] + GapOpenScore;
+                    var fExtend = fVal + GapExtendScore;
+                    if (fOpen >= fExtend)
+                    {
+                        fVal = fOpen;
+                        fLenVal = hLen[curRow + j - 1] + 1;
+                    }
+                    else
+                    {
+                        fVal = fExtend;
+                        fLenVal++;
+                    }
+
+                    var delta = Math.Abs(qVal - candVal);
+                    var subScore = delta == 0 ? ExactMatchScore
+                        : delta == 12 || delta == 24 ? OctaveErrorScore
+                        : delta == 1 ? NearMissScore
+                        : MismatchScore;
+                    var diag = h[prevRow + j - 1] + subScore;
+
+                    var best = 0;
+                    var bestCellLen = 0;
+                    if (diag > best) { best = diag; bestCellLen = hLen[prevRow + j - 1] + 1; }
+                    if (e[j] > best) { best = e[j]; bestCellLen = eLen[j]; }
+                    if (fVal > best) { best = fVal; bestCellLen = fLenVal; }
+
+                    var ornamentSum = qVal;
+                    for (var k = 2; k <= OrnamentConsolidationMax && i - k >= 0; k++)
+                    {
+                        ornamentSum += query[i - k];
+                        var ornamentDelta = ornamentSum - candVal;
                         var ornamentScore = ornamentDelta == 0 ? ExactMatchScore
                             : Math.Abs(ornamentDelta) == 12 || Math.Abs(ornamentDelta) == 24 ? OctaveErrorScore
                             : (int?)null;

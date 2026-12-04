@@ -73,6 +73,7 @@ public sealed class CosmosEmulatorFixture : IAsyncLifetime
         services.AddSessionAppDbContext(ConnectionString, DatabaseName);
         services.AddSingleton<SetAnalyzer>();
         services.AddSingleton<TuneHeuristics>();
+        services.AddSingleton<IMatchIndexSnapshotStore, CosmosMatchIndexSnapshotStore>();
         services.AddSingleton<TuneMatchIndex>();
         services.AddSingleton<TuneLibraryIndex>();
         services.AddHttpClient();

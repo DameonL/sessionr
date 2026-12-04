@@ -451,4 +451,57 @@ public class MelodyFingerprintTests
         Assert.True(confidence < MelodyFingerprint.ConfidenceThresholdPercent,
             $"expected below the {MelodyFingerprint.ConfidenceThresholdPercent}% threshold, got {confidence}");
     }
+
+    [Theory]
+    [InlineData("2,-2,3,-1,12,-12")]
+    [InlineData("2,,3,")]
+    [InlineData("2,x,3")]
+    [InlineData(" ")]
+    public void ParseIntervalsInto_MatchesParseIntervalString(string stored)
+    {
+        var expected = MelodyFingerprint.ParseIntervalString(stored);
+        var actual = new List<sbyte>();
+
+        MelodyFingerprint.ParseIntervalsInto(stored.AsSpan(), actual);
+
+        Assert.Equal(expected, actual.Select(b => (int)b).ToArray());
+    }
+
+    [Fact]
+    public void SparsePitchClassProfile_MatchesDenseSimilarityAcrossAllTranspositions()
+    {
+        int[] melodyA = [62, 64, 66, 67, 69, 71, 69, 67, 66, 64, 62, 69, 66, 62];
+        int[] melodyB = [67, 69, 71, 72, 74, 76, 74, 72, 71, 69, 67, 74, 71, 67]; // transposed up a 4th
+
+        var stored = MelodyFingerprint.ToPitchClassProfileString(melodyA);
+        var dense = MelodyFingerprint.ParsePitchClassProfile(stored)!;
+
+        var cells = new List<byte>();
+        var values = new List<ushort>();
+        Assert.True(MelodyFingerprint.ParseSparsePitchClassProfileInto(stored.AsSpan(), cells, values));
+
+        var queryProfile = MelodyFingerprint.ToPitchClassProfile(melodyB);
+        var denseSim = MelodyFingerprint.PitchClassSimilarity(queryProfile, dense);
+        var sparseSim = MelodyFingerprint.PitchClassSimilarity(
+            queryProfile, cells.ToArray().AsSpan(), values.ToArray().AsSpan());
+
+        Assert.InRange(Math.Abs(denseSim - sparseSim), 0, 0.001);
+        Assert.True(sparseSim > 0.99);
+    }
+
+    [Fact]
+    public void LocalAlign_SbyteVirtualTiling_MatchesTileToAtLeastBitForBit()
+    {
+        int[] candidate = [2, -1, 2, 2, -2, -1, 2, -2];
+        int[] query = [2, 2, -2, -1, 2, -2, 2, -1, 2, 2, -2, -1, 2, -2, 2, -1, 2, 2]; // longer than 2 laps
+
+        var expected = MelodyFingerprint.LocalAlign(
+            query,
+            MelodyFingerprint.TileToAtLeast(candidate, query.Length));
+
+        var sbyteCandidate = candidate.Select(v => (sbyte)v).ToArray();
+        var actual = MelodyFingerprint.LocalAlign(query.AsSpan(), sbyteCandidate.AsSpan(), tileToQueryLength: true);
+
+        Assert.Equal(expected, actual);
+    }
 }

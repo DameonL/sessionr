@@ -17,6 +17,7 @@ var useSqlite = builder.Services.AddSessionAppDbContext();
 
 builder.Services.AddSingleton<SetAnalyzer>();
 builder.Services.AddSingleton<TuneHeuristics>();
+builder.Services.AddSingleton<IMatchIndexSnapshotStore, CosmosMatchIndexSnapshotStore>();
 builder.Services.AddSingleton<TuneMatchIndex>();
 builder.Services.AddSingleton<TuneLibraryIndex>();
 if (bool.TryParse(Environment.GetEnvironmentVariable("ENABLE_MATCH_INDEX_WARMUP"), out var warmMatchIndex) && warmMatchIndex)

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,11 @@ public class Match(TuneMatchIndex matchIndex, ILogger<Match> logger)
     private const int MinMidi = 40; // ~E2, below typical session-instrument range
     private const int MaxMidi = 96; // ~C7, above typical session-instrument range
     private const int TopN = 5;
+    // Cap how long any single HTTP request waits on a truly cold Cosmos rebuild (before a
+    // persisted snapshot exists) so we return a clean, retryable 503 well inside the frontend's
+    // 45s timeout and Cloudflare's 100s 524 proxy timeout while the decoupled background rebuild
+    // completes and persists the snapshot.
+    private static readonly TimeSpan ColdWaitTimeout = TimeSpan.FromSeconds(25);
 
     /// <summary>
     /// POST /api/tunes/match — identifies which tune(s) a live-played snippet is likely
@@ -65,10 +71,19 @@ public class Match(TuneMatchIndex matchIndex, ILogger<Match> logger)
         var queryPitchClasses = MelodyFingerprint.ToPitchClassProfile(notes);
 
         System.Collections.Generic.IReadOnlyList<TuneMatchCandidateDto> candidates;
+        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(req.HttpContext.RequestAborted);
+        waitCts.CancelAfter(ColdWaitTimeout);
         try
         {
             candidates = await matchIndex.MatchAsync(
-                queryIntervals, TopN, queryPitchClasses, req.HttpContext.RequestAborted);
+                queryIntervals, TopN, queryPitchClasses, waitCts.Token);
+        }
+        catch (OperationCanceledException) when (!req.HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogWarning("Tune match index is still warming up after {TimeoutSeconds}s; returning 503 with Retry-After", ColdWaitTimeout.TotalSeconds);
+            req.HttpContext.Response.Headers.RetryAfter = "15";
+            return new ObjectResult("Tune identification index is warming up — please try again in a few seconds.")
+                { StatusCode = StatusCodes.Status503ServiceUnavailable };
         }
         catch (Exception ex)
         {
@@ -76,6 +91,7 @@ public class Match(TuneMatchIndex matchIndex, ILogger<Match> logger)
             // subsequent request — so without this the whole endpoint 500s indefinitely with
             // nothing in the logs pointing at the rebuild as the cause.
             logger.LogError(ex, "Tune match index rebuild failed; cannot identify tunes");
+            req.HttpContext.Response.Headers.RetryAfter = "15";
             return new ObjectResult("Tune identification is temporarily unavailable.")
                 { StatusCode = StatusCodes.Status503ServiceUnavailable };
         }

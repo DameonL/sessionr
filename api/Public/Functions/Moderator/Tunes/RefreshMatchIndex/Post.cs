@@ -33,7 +33,10 @@ public class Post(TuneMatchIndex matchIndex, TuneLibraryIndex libraryIndex)
         }
 
         var ct = req.HttpContext.RequestAborted;
-        await Task.WhenAll(matchIndex.ForceRefreshAsync(ct), libraryIndex.ForceRefreshAsync(ct));
+        // Refresh sequentially rather than Task.WhenAll so both indexes do not scan the Tunes
+        // container in Cosmos concurrently and trigger RU throttling or peak memory overlap.
+        await matchIndex.ForceRefreshAsync(ct);
+        await libraryIndex.ForceRefreshAsync(ct);
         return new OkResult();
     }
 }

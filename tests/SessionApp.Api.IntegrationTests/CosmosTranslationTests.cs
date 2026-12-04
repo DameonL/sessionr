@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SessionApp.Api.Functions;
 using SessionApp.Api.IntegrationTests.Infrastructure;
 using SessionApp.Api.Models;
@@ -35,6 +36,33 @@ public class CosmosTranslationTests(CosmosEmulatorFixture fixture) : CosmosTestB
         var result = await index.MatchAsync(query);
 
         Assert.Contains(result, r => r.TuneId == current.TuneId);
+    }
+
+    [Fact]
+    public async Task TuneMatchIndex_PersistsAndReloadsCompressedSnapshotWithoutAffectingLibraryStats()
+    {
+        var current = await SeedAsync(db => db.SeedTuneAsync("Snapshot Drowsy Maggie", abc: TestData.DrowsyMaggieAbc));
+        await Fixture.WithDbAsync(db => LibraryStatsSupport.MarkTunesChangedAsync(db));
+
+        // ForceRefreshAsync streams from Cosmos and persists the Brotli-compressed snapshot chunks
+        // into the LibraryStats container under PartitionKey = "match-index-snapshot".
+        var ct = TestContext.Current.CancellationToken;
+        await Fixture.MatchIndex.ForceRefreshAsync(ct);
+
+        // A brand-new TuneMatchIndex instance must load straight from the persisted Cosmos snapshot.
+        using var scope = Fixture.NewScope();
+        var freshIndex = new TuneMatchIndex(scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>());
+        var query = MelodyFingerprint.ParseIntervalString(current.FingerprintIntervals);
+        var result = await freshIndex.MatchAsync(query, ct: ct);
+
+        Assert.Contains(result, r => r.TuneId == current.TuneId);
+
+        // EF Core's LibraryStats singleton query must remain completely unaffected by snapshot docs.
+        var stats = await Fixture.WithDbAsync(db => db.LibraryStats
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.LibraryStatsId == LibraryStats.SingletonId, ct));
+        Assert.NotNull(stats);
+        Assert.NotNull(stats!.TunesChangedAt);
     }
 
     [Fact]

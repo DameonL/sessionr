@@ -440,4 +440,157 @@ public class TuneMatchIndexTests : IDisposable
         var result = await index.MatchAsync(query);
         Assert.Equal(cooleys.TuneId, result[0].TuneId);
     }
+
+    [Fact]
+    public async Task MatchAsync_DeduplicatesSettingsIdenticalToMasterWhilePreservingDistinctSettings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tune = AddTune("Cooley's", CooleysAbc);
+
+        // Two settings identical to master (same fingerprint + pitch-class profile) and one distinct.
+        using (var scope = _services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.TuneSettings.Add(new TuneSetting
+            {
+                TuneId = tune.TuneId,
+                Key = "D",
+                AbcText = CooleysAbc,
+                SubmitterName = "Dup1",
+                FingerprintIntervals = tune.FingerprintIntervals,
+                PitchClassProfile = tune.PitchClassProfile,
+            });
+            db.TuneSettings.Add(new TuneSetting
+            {
+                TuneId = tune.TuneId,
+                Key = "D",
+                AbcText = CooleysAbc,
+                SubmitterName = "Dup2",
+                FingerprintIntervals = tune.FingerprintIntervals,
+                PitchClassProfile = tune.PitchClassProfile,
+            });
+            db.SaveChanges();
+        }
+        AddSetting(tune.TuneId, DrowsyMaggieAbc);
+
+        var index = NewIndex();
+        var masterResult = await index.MatchAsync(FingerprintOf(CooleysAbc), ct: ct);
+        var distinctResult = await index.MatchAsync(FingerprintOf(DrowsyMaggieAbc), ct: ct);
+
+        // Only 2 entries indexed (master + distinct setting), duplicates dropped cleanly.
+        Assert.Equal(2, index.EntryCount);
+        Assert.Equal(tune.TuneId, masterResult[0].TuneId);
+        Assert.Null(masterResult[0].MatchedTuneSettingId);
+        Assert.Equal(tune.TuneId, distinctResult[0].TuneId);
+        Assert.NotNull(distinctResult[0].MatchedTuneSettingId);
+    }
+
+    [Fact]
+    public async Task MatchIndexBinaryCodec_RoundTripsSnapshotAndColdStartLoadsFromStore()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var cooleys = AddTune("Cooley's", CooleysAbc, key: "Edor");
+        var maggie = AddTune("Drowsy Maggie", DrowsyMaggieAbc, key: "Edor");
+        AddSetting(cooleys.TuneId, BankOfIrelandAbc, key: "G");
+
+        var store = new InMemorySnapshotStore();
+        var writerIndex = new TuneMatchIndex(_services.GetRequiredService<IServiceScopeFactory>(), store);
+        await writerIndex.ForceRefreshAsync(ct);
+
+        Assert.Equal(1, store.SaveCount);
+        Assert.NotNull(store.CompressedBytes);
+
+        // Remove all rows from the DB so a fresh TuneMatchIndex MUST serve from the persisted snapshot.
+        using (var scope = _services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.TuneSettings.RemoveRange(db.TuneSettings);
+            db.Tunes.RemoveRange(db.Tunes);
+            db.SaveChanges();
+        }
+
+        var readerIndex = new TuneMatchIndex(_services.GetRequiredService<IServiceScopeFactory>(), store);
+        var matchCooleys = await readerIndex.MatchAsync(FingerprintOf(CooleysAbc), ct: ct);
+        var matchMaggie = await readerIndex.MatchAsync(FingerprintOf(DrowsyMaggieAbc), ct: ct);
+        var matchSetting = await readerIndex.MatchAsync(FingerprintOf(BankOfIrelandAbc), ct: ct);
+
+        Assert.Equal(1, store.LoadCount);
+        Assert.Equal(cooleys.TuneId, matchCooleys[0].TuneId);
+        Assert.Null(matchCooleys[0].MatchedTuneSettingId);
+        Assert.Equal(maggie.TuneId, matchMaggie[0].TuneId);
+        Assert.Equal(cooleys.TuneId, matchSetting[0].TuneId);
+        Assert.NotNull(matchSetting[0].MatchedTuneSettingId);
+    }
+
+    [Fact]
+    public async Task MatchAsync_StaleWhileRevalidateOnLargeLibraryServesWarmSnapshotImmediately()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Seed > FullSweepThreshold (200) entries so EnsureFreshAsync uses stale-while-revalidate.
+        using (var scope = _services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            for (var i = 0; i < 205; i++)
+            {
+                db.Tunes.Add(new Tune
+                {
+                    Title = $"Decoy {i}",
+                    Key = "D",
+                    TuneType = TuneType.Reel,
+                    MasterAbcText = "K:D\nDEFG|",
+                    FingerprintIntervals = $"1,2,1,{(i % 7) + 3},-2,-1,2,3",
+                });
+            }
+            db.SaveChanges();
+        }
+        var cooleys = AddTune("Cooley's", CooleysAbc);
+
+        var index = NewIndex();
+        var initial = await index.MatchAsync(FingerprintOf(CooleysAbc), ct: ct);
+        Assert.Equal(cooleys.TuneId, initial[0].TuneId);
+
+        // Add a new tune and stamp TunesChangedAt; next MatchAsync must return immediately from the
+        // warm snapshot while the background refresh runs and eventually surfaces the new tune.
+        AddTune("Drowsy Maggie", DrowsyMaggieAbc);
+        MarkTunesChanged();
+
+        var duringRefresh = await index.MatchAsync(FingerprintOf(CooleysAbc), ct: ct);
+        Assert.Equal(cooleys.TuneId, duringRefresh[0].TuneId);
+
+        // Wait briefly for the background refresh to publish the new snapshot.
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        IReadOnlyList<TuneMatchCandidateDto> refreshed = [];
+        while (DateTime.UtcNow < deadline)
+        {
+            refreshed = await index.MatchAsync(FingerprintOf(DrowsyMaggieAbc), ct: ct);
+            if (refreshed.Any(r => r.Title == "Drowsy Maggie")) break;
+            await Task.Delay(50, ct);
+        }
+
+        Assert.Contains(refreshed, r => r.Title == "Drowsy Maggie");
+    }
+
+    private sealed class InMemorySnapshotStore : IMatchIndexSnapshotStore
+    {
+        public byte[]? CompressedBytes { get; private set; }
+        public DateTime BuiltAtUtc { get; private set; }
+        public int LoadCount { get; private set; }
+        public int SaveCount { get; private set; }
+
+        public Task<PersistedMatchSnapshot?> TryLoadAsync(CancellationToken ct = default)
+        {
+            LoadCount++;
+            if (CompressedBytes is null) return Task.FromResult<PersistedMatchSnapshot?>(null);
+            var payload = MatchIndexBinaryCodec.Deserialize(CompressedBytes);
+            return Task.FromResult(payload is null ? null : new PersistedMatchSnapshot(payload, BuiltAtUtc));
+        }
+
+        public Task SaveAsync(MatchIndexPayload payload, DateTime builtAtUtc, CancellationToken ct = default)
+        {
+            SaveCount++;
+            CompressedBytes = MatchIndexBinaryCodec.Serialize(payload);
+            BuiltAtUtc = builtAtUtc;
+            return Task.CompletedTask;
+        }
+    }
 }
