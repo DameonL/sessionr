@@ -323,6 +323,13 @@ export function Dashboard() {
           onLoadMore={() => activityFeedQuery.fetchNextPage()}
         />
       </div>
+
+      <footer className="site-footer">
+        <span>sessionr — Mobile-first PWA for traditional musicians</span>
+        <nav className="site-footer-links" aria-label="Legal links">
+          <Link href="/privacy" prefetch={false}>Privacy Policy</Link>
+        </nav>
+      </footer>
     </section>
   )
 }
