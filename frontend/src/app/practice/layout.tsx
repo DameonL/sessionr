@@ -5,6 +5,15 @@ import { usePathname } from '@/utils/routerCompat';
 import { useEffect } from 'react';
 import { rememberReturnUrl } from '../../services/returnUrl';
 import { currentUserId, useAuthStatus, useSignal } from '../../state/appState';
+import { TabNav, type Tab } from '../../components/TabNav';
+import {
+  IconClock,
+  IconGuitar,
+  IconHeadphones,
+  IconListMusic,
+  IconSliders,
+  IconUsers,
+} from '../../components/Icons';
 
 /**
  * Ear training and interval drills are open to everyone; the tabs built on a
@@ -12,16 +21,25 @@ import { currentUserId, useAuthStatus, useSignal } from '../../state/appState';
  * RequireAuth wrappers on their routes in App.tsx) if reached by URL.
  */
 export default function PracticeLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/practice/ear';
   const userId = useSignal(currentUserId);
   const status = useAuthStatus();
   const signedIn = !!userId;
 
-  const tab = (href: string, label: string) => (
-    <Link href={href} className={pathname === href ? 'toggled' : ''} prefetch={false}>
-      {label}
-    </Link>
-  );
+  const tabs: Tab[] = [
+    ...(signedIn
+      ? [
+          { href: '/practice/queue', label: 'Daily Queue', icon: <IconClock size={15} /> },
+          { href: '/practice/sets', label: 'Medley Sets', icon: <IconListMusic size={15} /> },
+        ]
+      : []),
+    { href: '/practice/ear', label: 'Ear Training', icon: <IconHeadphones size={15} /> },
+    { href: '/practice/intervals', label: 'Intervals', icon: <IconSliders size={15} /> },
+    { href: '/practice/fretboard', label: 'Fretboard', icon: <IconGuitar size={15} /> },
+    ...(signedIn
+      ? [{ href: '/practice/session', label: 'Virtual Session', icon: <IconUsers size={15} /> }]
+      : []),
+  ];
 
   // Screen wake lock active for the practice pages
   useEffect(() => {
@@ -49,27 +67,33 @@ export default function PracticeLayout({ children }: { children: React.ReactNode
 
   return (
     <section>
-      <h1>Practice Room</h1>
+      <div className="page-header">
+        <div>
+          <h1>Practice Room</h1>
+          <p className="page-subtitle">
+            Sharpen your ear, drill intervals, map the fretboard, and rehearse your session repertoire.
+          </p>
+        </div>
+      </div>
 
       {status === 'pending' && signedIn ? (
         <div className="card" style={{ padding: '1.5rem', minHeight: '120px' }} />
       ) : (
         <>
-          <div className="detail-controls" style={{ marginBottom: signedIn ? '1.5rem' : '0.5rem', justifyContent: 'center' }}>
-            {signedIn && tab('/practice/queue', 'Daily Queue')}
-            {signedIn && tab('/practice/sets', 'Medley Sets')}
-            {tab('/practice/ear', 'Ear Training')}
-            {tab('/practice/intervals', 'Intervals')}
-            {tab('/practice/fretboard', 'Fretboard')}
-            {signedIn && tab('/practice/session', 'Virtual Session')}
-          </div>
+          <TabNav
+            tabs={tabs}
+            activeHref={pathname}
+            fallbackHref={signedIn ? '/practice/queue' : '/practice/ear'}
+            label="Practice Room"
+            mobileMode="scroll"
+          />
 
           {!signedIn && (
-            <p className="tune-meta" style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <p className="tune-meta" style={{ marginTop: '-0.75rem', marginBottom: '1.25rem' }}>
               <Link href="/login" prefetch={false} onClick={() => rememberReturnUrl()}>
                 Sign in
               </Link>{' '}
-              for your daily queue, medley sets and virtual session.
+              for your daily queue, medley sets, and virtual session.
             </p>
           )}
 

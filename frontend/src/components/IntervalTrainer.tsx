@@ -28,6 +28,7 @@ import {
   type LoggedAnswer,
 } from '../services/intervalStats'
 import { IntervalProgress } from './IntervalProgress'
+import { IconMic, IconPlay, IconType, IconVolume } from './Icons'
 import { INSTRUMENTS } from './instruments'
 
 const SETTINGS_KEY = 'sessionapp.interval-training'
@@ -654,10 +655,10 @@ export function IntervalTrainer() {
   const inDrill = phase !== 'setup' && phase !== 'summary'
 
   return (
-    <div className="card">
-      <div className="set-header">
+    <div className="card" style={{ padding: '1.35rem 1.5rem' }}>
+      <div className="set-header" style={{ marginBottom: '0.5rem' }}>
         <h2>Interval Training</h2>
-        <span className="tune-meta">
+        <span className="badge">
           {phase === 'setup' && `${settings.key} ${MODES.find((m) => m.value === settings.mode)?.label ?? settings.mode}`}
           {inDrill && `Question ${questionIndex + 1} of ${questions.length} · ${correctCount} right`}
           {phase === 'summary' && `${correctCount} of ${results.length} right`}
@@ -666,7 +667,7 @@ export function IntervalTrainer() {
 
       {phase === 'setup' && (
         <div>
-          <p className="tune-meta" style={{ marginBottom: '1rem' }}>
+          <p className="tune-meta" style={{ marginBottom: '1rem', lineHeight: 1.55 }}>
             You'll hear two notes of the scale —{' '}
             {DIRECTIONS.find((d) => d.value === settings.directionMode)?.blurb ??
               'the second may be higher or lower'}
@@ -680,17 +681,17 @@ export function IntervalTrainer() {
               className={settings.answerMode === 'play' ? 'toggled' : ''}
               onClick={() => updateSettings({ answerMode: 'play' })}
             >
-              🎤 Play it back
+              <IconMic size={15} /> Play it back
             </button>
             <button
               className={settings.answerMode === 'name' ? 'toggled' : ''}
               onClick={() => updateSettings({ answerMode: 'name' })}
             >
-              🔤 Name it
+              <IconType size={15} /> Name it
             </button>
           </div>
 
-          <div className="detail-controls" style={{ marginBottom: '1rem' }}>
+          <div className="control-grid">
             <label>
               Key
               <select value={settings.key} onChange={(e) => updateSettings({ key: e.target.value })}>
@@ -756,13 +757,12 @@ export function IntervalTrainer() {
             </label>
           </div>
 
-          <p className="tune-meta" style={{ marginBottom: '0.5rem' }}>
+          <p className="trainer-section-label">
             Intervals to drill
             {settings.rampDifficulty && frontierSize !== null &&
               ` — working up to ${intervalSizeLabel(frontierSize)}s`}
-            :
           </p>
-          <div className="detail-controls" style={{ marginBottom: '1rem' }}>
+          <div className="detail-controls" style={{ marginTop: 0, marginBottom: '1rem' }}>
             {allSizes.map((size) => (
               <button
                 key={size}
@@ -773,7 +773,7 @@ export function IntervalTrainer() {
                 {history[size]?.asked ? ` (${history[size].correct}/${history[size].asked})` : ''}
               </button>
             ))}
-            {settings.sizes && <button onClick={() => updateSettings({ sizes: null })}>All</button>}
+            {settings.sizes && <button className="secondary" onClick={() => updateSettings({ sizes: null })}>All</button>}
             {hasHistory && (
               <button className="danger" onClick={resetHistory}>
                 Reset record
@@ -783,8 +783,8 @@ export function IntervalTrainer() {
 
           {(hasHistory || log.length > 0) && (
             <div style={{ marginBottom: '1rem' }}>
-              <button onClick={() => setShowProgress(!showProgress)}>
-                {showProgress ? '▾' : '▸'} 📈 Your progress
+              <button className="secondary" onClick={() => setShowProgress(!showProgress)}>
+                {showProgress ? '▾' : '▸'} Your progress
               </button>
               {showProgress && (
                 <div style={{ marginTop: '0.75rem' }}>
@@ -794,7 +794,8 @@ export function IntervalTrainer() {
             </div>
           )}
 
-          <div className="detail-controls" style={{ marginBottom: '1rem' }}>
+          <p className="trainer-section-label">Drill options</p>
+          <div className="detail-controls" style={{ marginTop: 0 }}>
             <button
               className={settings.focusWeak ? 'toggled' : ''}
               onClick={() => updateSettings({ focusWeak: !settings.focusWeak })}
@@ -815,10 +816,13 @@ export function IntervalTrainer() {
             </button>
           </div>
 
-          <div className="detail-controls">
-            <button onClick={startRound}>▶ Start round</button>
-            <button onClick={playScale} disabled={scalePlaying}>
-              {scalePlaying ? '🔊 Sounding the scale…' : `🔊 Hear the ${settings.key} scale`}
+          <div className="trainer-footer-actions">
+            <button className="primary" onClick={startRound}>
+              <IconPlay size={14} /> Start round
+            </button>
+            <button className="secondary" onClick={playScale} disabled={scalePlaying}>
+              <IconVolume size={15} />
+              {scalePlaying ? 'Sounding the scale…' : `Hear the ${settings.key} scale`}
             </button>
           </div>
         </div>

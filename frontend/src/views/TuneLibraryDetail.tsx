@@ -15,6 +15,7 @@ import { currentUserProfile, useSignal, showToast } from '../state/appState'
 import { useRouter } from '@/utils/routerCompat'
 import { Dialog } from '../components/Dialog'
 import { TuneView } from '../components/TuneView'
+import { IconArrowLeft, IconGuitar } from '../components/Icons'
 
 /**
  * Public, login-agnostic tune page: view every setting, play and practice along, no account needed.
@@ -103,18 +104,22 @@ export function TuneLibraryDetail({ tuneId }: { tuneId?: string }) {
   })
 
   const header = (details: TuneDetails) => (
-    <div
-      className="set-header"
-      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}
-    >
+    <div className="page-header">
       <div>
-        <h1 style={{ margin: 0 }}>{details.title}</h1>
-        <span className="tune-meta">{formatTuneType(details.tuneType)} · {details.key}</span>
+        <h1>{details.title}</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.4rem' }}>
+          <span className="badge">{formatTuneType(details.tuneType)}</span>
+          <span className="badge">{details.key}</span>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <Link href={`/practice/fretboard?tuneId=${encodeURIComponent(details.tuneId)}`} prefetch={false}>
-          <button type="button" className="secondary">🗺 Map on Fretboard</button>
+      <div className="page-header-actions">
+        <Link
+          href={`/practice/fretboard?tuneId=${encodeURIComponent(details.tuneId)}`}
+          className="btn secondary"
+          prefetch={false}
+        >
+          <IconGuitar size={15} /> Map on Fretboard
         </Link>
         {isModerator && (
           <>
@@ -128,10 +133,10 @@ export function TuneLibraryDetail({ tuneId }: { tuneId?: string }) {
                 setShowEditModal(true)
               }}
             >
-              ✏️ Edit Master Tune
+              Edit Master Tune
             </button>
             <button
-              className="secondary danger-hover"
+              className="danger"
               onClick={() => {
                 if (confirm(`Are you sure you want to permanently delete "${details.title}"?`)) {
                   deleteTuneMutation.mutate()
@@ -139,7 +144,7 @@ export function TuneLibraryDetail({ tuneId }: { tuneId?: string }) {
               }}
               disabled={deleteTuneMutation.isPending}
             >
-              🗑️ Delete Tune
+              Delete Tune
             </button>
           </>
         )}
@@ -150,7 +155,14 @@ export function TuneLibraryDetail({ tuneId }: { tuneId?: string }) {
   return (
     <section>
       <div style={{ marginBottom: '1rem' }}>
-        <Link href="/tunes" prefetch={false}>← Tune Library</Link>
+        <Link
+          href="/tunes"
+          prefetch={false}
+          className="quiet-link"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem', color: 'var(--muted)' }}
+        >
+          <IconArrowLeft size={15} /> Tune Library
+        </Link>
       </div>
 
       <TuneView tuneId={id} variant="page" header={header} />

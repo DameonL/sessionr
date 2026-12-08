@@ -20,6 +20,7 @@ import { RepertoireBackup } from '../components/RepertoireBackup'
 import { TuneSettingsModal } from '../components/TuneSettingsModal'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { Spinner } from '../components/Spinner'
+import { IconX } from '../components/Icons'
 import { titleSortKey } from '../services/titleSort'
 
 function getSortKey(item: RepertoireListItem, field: 'title' | 'tuneType' | 'key'): string {
@@ -97,20 +98,25 @@ export function Repertoire() {
 
   return (
     <section>
-      <h1>Repertoire</h1>
-      <div className="detail-controls">
-        <input
-          className="search-box"
-          type="search"
-          placeholder="Search tunes… (title, type, or key)"
-          value={search}
-          onChange={(e) => setParams({ q: e.target.value })}
-        />
+      <div className="page-header">
+        <div>
+          <h1>Repertoire</h1>
+          <p className="page-subtitle">Your personal tunebook, practice status, and settings.</p>
+        </div>
       </div>
 
-      <div className="detail-controls">
-        <label>
-          Filter by type
+      <div className="filter-bar">
+        <label className="filter-bar-search">
+          Search tunes
+          <input
+            type="search"
+            placeholder="Search by title, type, or key…"
+            value={search}
+            onChange={(e) => setParams({ q: e.target.value })}
+          />
+        </label>
+        <label className="filter-bar-field">
+          Type
           <select value={filterType} onChange={(e) => setParams({ type: e.target.value })}>
             <option value="">All types</option>
             {TUNE_TYPES.map((type) => (
@@ -120,8 +126,8 @@ export function Repertoire() {
             ))}
           </select>
         </label>
-        <label>
-          Filter by key
+        <label className="filter-bar-field">
+          Key
           <select value={filterKey} onChange={(e) => setParams({ key: e.target.value })}>
             <option value="">All keys</option>
             {[...new Set(allRepertoireItems.map((item) => item.key))]
@@ -133,8 +139,8 @@ export function Repertoire() {
               ))}
           </select>
         </label>
-        <label>
-          Filter by status
+        <label className="filter-bar-field">
+          Status
           <select value={filterStatus} onChange={(e) => setParams({ status: e.target.value })}>
             <option value="">All statuses</option>
             {TUNE_STATUSES.map((status) => (
@@ -144,7 +150,7 @@ export function Repertoire() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="filter-bar-field">
           Sort by
           <select value={sortField} onChange={(e) => setParams({ sort: e.target.value })}>
             <option value="title">Title</option>
@@ -152,7 +158,7 @@ export function Repertoire() {
             <option value="key">Key</option>
           </select>
         </label>
-        <label>
+        <label className="filter-bar-field">
           Direction
           <select value={sortDirection} onChange={(e) => setParams({ dir: e.target.value })}>
             <option value="asc">Ascending</option>
@@ -160,12 +166,14 @@ export function Repertoire() {
           </select>
         </label>
         {Boolean(search || filterType || filterKey || filterStatus) && (
-          <button
-            className="secondary"
-            onClick={() => setParams({ q: '', type: '', key: '', status: '' })}
-          >
-            ✕ Clear filters
-          </button>
+          <div className="filter-bar-actions">
+            <button
+              className="secondary"
+              onClick={() => setParams({ q: '', type: '', key: '', status: '' })}
+            >
+              <IconX size={15} /> Clear filters
+            </button>
+          </div>
         )}
       </div>
 

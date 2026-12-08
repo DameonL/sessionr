@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import Link from '@/utils/routerCompat'
 import { useRouter } from '@/utils/routerCompat'
 import { createTune, formatTuneType } from '../../services/api'
 import {
@@ -15,13 +14,15 @@ import {
 } from '../../services/abcTools'
 import { useAuthStatus, showToast } from '../../state/appState'
 import { Dialog } from '../../components/Dialog'
+import { TabNav, type Tab } from '../../components/TabNav'
+import { IconFlame, IconPlus, IconSearch, IconSparkles } from '../../components/Icons'
 
 type LibraryTab = 'search' | 'popular' | 'newest'
 
-const TABS: { id: LibraryTab; href: string; label: string }[] = [
-  { id: 'search', href: '/tunes', label: '🔍 Search' },
-  { id: 'popular', href: '/tunes/popular', label: '🔥 Most Popular' },
-  { id: 'newest', href: '/tunes/newest', label: '✨ Newest' },
+const TABS: (Tab & { id: LibraryTab })[] = [
+  { id: 'search', href: '/tunes', label: 'Search', icon: <IconSearch size={15} /> },
+  { id: 'popular', href: '/tunes/popular', label: 'Most Popular', icon: <IconFlame size={15} /> },
+  { id: 'newest', href: '/tunes/newest', label: 'Newest', icon: <IconSparkles size={15} /> },
 ]
 
 /**
@@ -86,32 +87,30 @@ export function TuneLibraryFrame({ active, children }: { active: LibraryTab; chi
     })
   }
 
+  const activeHref = TABS.find((t) => t.id === active)?.href ?? '/tunes'
+
   return (
     <section>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Tune Library</h1>
-          <p className="tune-meta italic" style={{ marginTop: '0.25rem' }}>Browse, play, and practice any tune in the shared library.</p>
+          <h1>Tune Library</h1>
+          <p className="page-subtitle">Browse, play, and practice any tune in the shared library.</p>
         </div>
-        <button onClick={handleOpenAddModal}>
-          + Add a Tune
-        </button>
+        <div className="page-header-actions">
+          <button className="primary" onClick={handleOpenAddModal}>
+            <IconPlus size={16} />
+            Add a Tune
+          </button>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--border, #333)', paddingBottom: '0.5rem' }}>
-        {TABS.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            prefetch={false}
-            className={active === tab.id ? '' : 'secondary'}
-            role="button"
-            style={{ padding: '0.4rem 1rem', textDecoration: 'none' }}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </div>
+      <TabNav
+        tabs={TABS}
+        activeHref={activeHref}
+        fallbackHref="/tunes"
+        label="Tune Library"
+        mobileMode="scroll"
+      />
 
       {children}
 

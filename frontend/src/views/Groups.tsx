@@ -10,6 +10,7 @@ import { GroupScheduleBuilder, ScheduleDraft, generateScheduleText } from '../co
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { QRScannerModal } from '../components/QRScannerModal'
 import { Spinner } from '../components/Spinner'
+import { IconMapPin, IconPlus, IconQrCode, IconShield, IconUsers } from '../components/Icons'
 
 export function Groups() {
   const userId = useSignal(currentUserId)
@@ -121,31 +122,37 @@ export function Groups() {
   const publicGroups = allGroups.filter((g) => !g.isMember && !g.isPending && !g.isPrivate)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+    <section>
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>👥 Session Groups</h1>
-          <p className="tune-meta" style={{ marginTop: '0.2rem' }}>
+          <h1>
+            <IconUsers size={24} style={{ color: 'var(--accent)' }} />
+            Session Groups
+          </h1>
+          <p className="page-subtitle">
             Find traditional music sessions, view meeting calendars, and connect with local musicians.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="page-header-actions">
           <button
             type="button"
             className="secondary"
             onClick={() => setShowScannerModal(true)}
             title="Scan a group QR code to join"
           >
-            📷 Scan QR Code
+            <IconQrCode size={15} />
+            Scan QR Code
           </button>
           {showSignedInUi && (
             <button
+              className="primary"
               onClick={() => {
                 setShowCreateForm(!showCreateForm)
                 setCreateError(null)
               }}
             >
-              {showCreateForm ? 'Close Form' : '+ Create Group'}
+              <IconPlus size={15} />
+              {showCreateForm ? 'Close Form' : 'Create Group'}
             </button>
           )}
         </div>
@@ -236,76 +243,95 @@ export function Groups() {
           {myGroups.length === 0 ? (
             <p className="tune-meta italic">You haven't joined any groups yet. Discover one below!</p>
           ) : (
-            <ul className="tune-list">
+            <ul className="group-list">
               {myGroups.map((g) => (
-                <li key={g.groupId} className="card tune-row" style={{ alignItems: 'flex-start' }}>
-                  <Link href={`/group/${g.groupId}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }} prefetch={false}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span className="tune-title">{g.isPrivate ? '🔒 ' : ''}{g.name}</span>
-                      {g.city && <span style={{ fontSize: '0.85rem', color: 'var(--accent)' }}>📍 {g.city}</span>}
+                <li key={g.groupId} className="group-card">
+                  <div className="group-card-body">
+                    <div className="group-card-header">
+                      <Link href={`/group/${g.groupId}`} className="group-card-title" prefetch={false}>
+                        {g.name}
+                      </Link>
+                      {g.isPrivate && (
+                        <span className="badge">
+                          <IconShield size={11} /> Private
+                        </span>
+                      )}
                     </div>
-                    {g.description && (
-                      <p style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.9rem', color: 'var(--muted)', lineHeight: 1.4 }}>
-                        {g.description}
-                      </p>
-                    )}
-                    <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
-                      <span>
+                    {g.description && <p className="group-card-desc">{g.description}</p>}
+                    <div className="group-card-meta">
+                      {g.city && (
+                        <span className="group-card-meta-item" style={{ color: 'var(--accent)' }}>
+                          <IconMapPin size={13} /> {g.city}
+                        </span>
+                      )}
+                      <span className="group-card-meta-item">
+                        <IconUsers size={13} />
                         {g.isPending
                           ? 'Request pending approval'
                           : `${g.memberCount} ${g.memberCount === 1 ? 'member' : 'members'}`}
                       </span>
                     </div>
-                  </Link>
-                  <button
-                    className="secondary danger-hover"
-                    onClick={() => leaveMutation.mutate(g.groupId)}
-                    disabled={leaveMutation.isPending}
-                  >
-                    {g.isPending ? 'Withdraw Request' : 'Leave'}
-                  </button>
+                  </div>
+                  <div className="group-card-actions">
+                    <button
+                      className="secondary"
+                      onClick={() => leaveMutation.mutate(g.groupId)}
+                      disabled={leaveMutation.isPending}
+                    >
+                      {g.isPending ? 'Withdraw Request' : 'Leave'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </>
       ) : (
-        <p className="tune-meta italic">
+        <p className="tune-meta" style={{ marginBottom: '1.25rem' }}>
           <Link href="/login" prefetch={false}>Sign in</Link> to see and join your own groups.
         </p>
       )}
 
-      <h2 style={{ marginTop: '2rem' }}>Discover Groups</h2>
+      <h2>Discover Groups</h2>
       {publicGroups.length === 0 ? (
         <p className="tune-meta italic">No other public groups found.</p>
       ) : (
-        <ul className="tune-list">
+        <ul className="group-list">
           {publicGroups.map((g) => (
-            <li key={g.groupId} className="card tune-row" style={{ alignItems: 'flex-start' }}>
-              <Link href={`/group/${g.groupId}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }} prefetch={false}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span className="tune-title">{g.name}</span>
-                  {g.city && <span style={{ fontSize: '0.85rem', color: 'var(--accent)' }}>📍 {g.city}</span>}
+            <li key={g.groupId} className="group-card">
+              <div className="group-card-body">
+                <div className="group-card-header">
+                  <Link href={`/group/${g.groupId}`} className="group-card-title" prefetch={false}>
+                    {g.name}
+                  </Link>
                 </div>
-                {g.description && (
-                  <p style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '0.9rem', color: 'var(--muted)', lineHeight: 1.4 }}>
-                    {g.description}
-                  </p>
+                {g.description && <p className="group-card-desc">{g.description}</p>}
+                <div className="group-card-meta">
+                  {g.city && (
+                    <span className="group-card-meta-item" style={{ color: 'var(--accent)' }}>
+                      <IconMapPin size={13} /> {g.city}
+                    </span>
+                  )}
+                  <span className="group-card-meta-item">
+                    <IconUsers size={13} /> {g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}
+                  </span>
+                </div>
+              </div>
+              <div className="group-card-actions">
+                {showSignedInUi ? (
+                  <button
+                    className="primary"
+                    onClick={() => joinMutation.mutate(g.groupId)}
+                    disabled={joinMutation.isPending}
+                  >
+                    Join
+                  </button>
+                ) : (
+                  <Link href="/login" className="btn secondary" prefetch={false}>
+                    Sign in to join
+                  </Link>
                 )}
-                <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
-                  <span>{g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}</span>
-                </div>
-              </Link>
-              {showSignedInUi ? (
-                <button
-                  onClick={() => joinMutation.mutate(g.groupId)}
-                  disabled={joinMutation.isPending}
-                >
-                  Join
-                </button>
-              ) : (
-                <Link href="/login" prefetch={false}><button className="secondary">Sign in to join</button></Link>
-              )}
+              </div>
             </li>
           ))}
         </ul>
@@ -320,6 +346,6 @@ export function Groups() {
         isOpen={showScannerModal}
         onClose={() => setShowScannerModal(false)}
       />
-    </div>
+    </section>
   )
 }

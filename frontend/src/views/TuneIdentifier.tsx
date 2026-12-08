@@ -9,6 +9,7 @@ import type { RawFrame } from '../services/pitchDetector'
 import { currentUserId, useSignal } from '../state/appState'
 import { usePageMeta, SITE_ORIGIN } from '../hooks/usePageMeta'
 import { Spinner } from '../components/Spinner'
+import { IconCheck, IconMic, IconPlus, IconSearch, IconX } from '../components/Icons'
 
 type Phase = 'idle' | 'listening' | 'matching' | 'results'
 
@@ -224,17 +225,30 @@ export function TuneIdentifier() {
       </p>
 
       {phase === 'idle' && (
-        <div className="card">
-          <div className="detail-controls">
-            <button onClick={startListening}>🎤 Start listening</button>
+        <div className="identify-hero">
+          <div className="landing-card-icon" style={{ width: '3.5rem', height: '3.5rem', borderRadius: '999px', margin: '0 auto 1rem' }}>
+            <IconMic size={26} />
           </div>
-          {micError && <p className="error">{micError}</p>}
+          <h2 style={{ margin: '0 0 0.5rem' }}>Ready to listen</h2>
+          <p className="tune-meta" style={{ maxWidth: '28rem', margin: '0 auto 1.5rem', lineHeight: 1.55 }}>
+            Hold your device near the melody instrument and play a phrase or two. Audio is analyzed
+            locally on your device — only detected notes are matched against the tune library.
+          </p>
+          <button className="primary" onClick={startListening} style={{ padding: '0.7rem 1.5rem', fontSize: '0.98rem' }}>
+            <IconMic size={18} />
+            Start listening
+          </button>
+          {micError && <p className="error" style={{ marginTop: '1rem' }}>{micError}</p>}
         </div>
       )}
 
       {phase === 'listening' && (
-        <div className="card">
-          <p className="tune-meta">🎤 Recording — play a phrase or two. {remainingSeconds}s remaining.</p>
+        <div className="identify-hero">
+          <div className="landing-card-icon" style={{ width: '3.25rem', height: '3.25rem', borderRadius: '999px', margin: '0 auto 0.85rem' }}>
+            <IconMic size={24} />
+          </div>
+          <h2 style={{ margin: '0 0 0.35rem' }}>Listening… {remainingSeconds}s remaining</h2>
+          <p className="tune-meta" style={{ margin: '0 0 1rem' }}>Play a phrase or two clearly into the microphone.</p>
           <div className="progress-bar-container">
             <div
               className="progress-bar"
@@ -244,11 +258,15 @@ export function TuneIdentifier() {
           <div className="progress-bar-container">
             <div className="progress-bar" style={{ width: `${rmsToMeterPercent(level)}%` }} />
           </div>
-          <div className="detail-controls">
-            <button onClick={finishRecording} disabled={!canStopEarly}>
-              🔍 Stop and identify now
+          <div className="detail-controls" style={{ justifyContent: 'center', marginTop: '1.25rem' }}>
+            <button className="primary" onClick={finishRecording} disabled={!canStopEarly}>
+              <IconSearch size={16} />
+              Stop and identify now
             </button>
-            <button className="secondary" onClick={reset}>✕ Cancel</button>
+            <button className="secondary" onClick={reset}>
+              <IconX size={16} />
+              Cancel
+            </button>
           </div>
         </div>
       )}
@@ -330,14 +348,15 @@ export function TuneIdentifier() {
                       <Link href={`/tunes/${c.tuneId}`}>View tune</Link>
                       {userId ? (
                         addedTuneId === c.tuneId ? (
-                          <span className="tune-meta">✓ Added to repertoire</span>
+                          <span className="badge badge-active"><IconCheck size={13} /> Added to repertoire</span>
                         ) : (
                           <button
                             className="secondary"
                             disabled={addMutation.isPending}
                             onClick={() => addMutation.mutate(c.tuneId)}
                           >
-                            + Add to repertoire
+                            <IconPlus size={15} />
+                            Add to repertoire
                           </button>
                         )
                       ) : (
@@ -356,7 +375,10 @@ export function TuneIdentifier() {
           )}
 
           <div className="detail-controls">
-            <button onClick={reset}>🔁 Try another snippet</button>
+            <button className="primary" onClick={reset}>
+              <IconMic size={16} />
+              Try another snippet
+            </button>
           </div>
         </div>
       )}

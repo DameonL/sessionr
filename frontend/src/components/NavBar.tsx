@@ -11,8 +11,23 @@ import { queryClient } from '../services/queryClient'
 import { rememberReturnUrl } from '../services/returnUrl'
 import { authStatus, currentUserId, currentUserProfile, useAuthStatus, useSignal } from '../state/appState'
 import { NetworkStatusBanner } from './NetworkStatusBanner'
+import { IconShield } from './Icons'
 
-const NAV_LINKS = [
+interface NavLinkItem {
+  href: string
+  label: string
+  icon?: React.ReactNode
+}
+
+const PUBLIC_NAV_LINKS: NavLinkItem[] = [
+  { href: '/', label: 'Home' },
+  { href: '/tunes', label: 'Tunes' },
+  { href: '/practice', label: 'Practice' },
+  { href: '/identify', label: 'Identify' },
+  { href: '/groups', label: 'Groups' },
+]
+
+const AUTH_NAV_LINKS: NavLinkItem[] = [
   { href: '/', label: 'Dashboard' },
   { href: '/repertoire', label: 'Repertoire' },
   { href: '/sets', label: 'Sets' },
@@ -26,12 +41,13 @@ export function NavBar() {
   const [mounted, setMounted] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
+  const userId = useSignal(currentUserId)
   const profile = useSignal(currentUserProfile)
   const headerRef = useRef<HTMLElement | null>(null)
 
-  const links = [...NAV_LINKS]
-  if (profile?.isModerator) {
-    links.push({ href: '/moderator', label: '🛡️ Moderator' })
+  const links: NavLinkItem[] = userId ? [...AUTH_NAV_LINKS] : [...PUBLIC_NAV_LINKS]
+  if (userId && profile?.isModerator) {
+    links.push({ href: '/moderator', label: 'Moderator', icon: <IconShield size={15} /> })
   }
 
   useEffect(() => {
@@ -77,6 +93,7 @@ export function NavBar() {
             const active = pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href))
             return (
               <Link key={link.href} href={link.href} className={`nav-pill ${active ? 'active' : ''}`} prefetch={false}>
+                {link.icon}
                 <span>{link.label}</span>
               </Link>
             )
@@ -121,6 +138,7 @@ export function NavBar() {
                     className={`mobile-nav-item ${active ? 'active' : ''}`}
                     onClick={() => setMobileOpen(false)}
                   >
+                    {link.icon}
                     <span>{link.label}</span>
                   </Link>
                 )
@@ -152,7 +170,7 @@ function MsalAuthWidget() {
     // navigation loses the user's place well before MSAL is involved.
     // AuthProvider replays it once the redirect round trip comes back.
     return (
-      <Link href="/login" className="nav-pill" prefetch={false} onClick={() => rememberReturnUrl()}>
+      <Link href="/login" className="btn primary" prefetch={false} onClick={() => rememberReturnUrl()} style={{ padding: '0.42rem 0.95rem', minHeight: '34px', borderRadius: '9999px' }}>
         Sign In
       </Link>
     )

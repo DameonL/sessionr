@@ -7,6 +7,7 @@ import { searchTunes, formatTuneType, TUNE_TYPES } from '../../services/api'
 import { useQueryFilters } from '../../hooks/useQueryFilters'
 import { usePageMeta, SITE_ORIGIN } from '../../hooks/usePageMeta'
 import { TuneResultsList } from './TuneResultsList'
+import { IconFlame, IconMic, IconSearch, IconSparkles, IconX } from '../../components/Icons'
 
 /** Search the tune library by name/alternate name, optionally filtered by type. */
 export function TuneSearchView() {
@@ -64,63 +65,71 @@ export function TuneSearchView() {
 
   return (
     <>
-      <form onSubmit={handleSearchSubmit} className="detail-controls" style={{ display: 'block', gap: '0.75rem', marginBottom: '1rem' }}>
-        <div style={{ minWidth: '220px' }}>
-          <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.85rem' }}>Search by name</label>
+      <form onSubmit={handleSearchSubmit} className="filter-bar">
+        <label className="filter-bar-search">
+          Search by name
           <input
-            className="search-box"
             type="search"
             placeholder="Type tune name or alternate name…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            style={{ width: '100%' }}
           />
-        </div>
-        <div style={{ display: "flex", columnGap: "1rem" }}>
-          <span>
-            <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.85rem' }}>Filter by type</label>
-            <select value={filterTypeInput} onChange={(e) => setFilterTypeInput(e.target.value)}>
-              <option value="">All types</option>
-              {TUNE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {formatTuneType(type)}
-                </option>
-              ))}
-            </select>
-          </span>
-          <button type="submit" style={{ padding: '0.45rem 1.25rem', whiteSpace: 'nowrap', marginTop: "auto" }}>
-            🔍 Search
+        </label>
+        <label className="filter-bar-field">
+          Filter by type
+          <select value={filterTypeInput} onChange={(e) => setFilterTypeInput(e.target.value)}>
+            <option value="">All types</option>
+            {TUNE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {formatTuneType(type)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="filter-bar-actions">
+          <button type="submit" className="primary">
+            <IconSearch size={15} />
+            Search
           </button>
           {(hasSearchQuery || searchInput || filterTypeInput) && (
             <button
               type="button"
               className="secondary"
-              style={{ padding: '0.45rem 1rem', whiteSpace: 'nowrap', marginTop: "auto" }}
               onClick={() => {
                 setSearchInput('')
                 setFilterTypeInput('')
                 setParams({ q: '', type: '' })
               }}
             >
-              ✕ Clear
+              <IconX size={15} />
+              Clear
             </button>
           )}
         </div>
       </form>
 
       {!hasSearchQuery ? (
-        <div className="card" style={{ padding: '2rem', textAlign: 'center', marginTop: '1.5rem', background: 'var(--surface-2)' }}>
-          <p style={{ fontSize: '1.05rem', margin: '0 0 1rem', color: 'var(--muted)' }}>
-            🔍 Search for a tune above by name or alternate name, or browse the library:
+        <div className="card" style={{ padding: '2rem 1.5rem', textAlign: 'center', marginTop: '1rem' }}>
+          <p style={{ fontSize: '0.98rem', margin: '0 0 1.25rem', color: 'var(--muted)' }}>
+            Search for a tune above by name or alternate name, or explore the library:
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Link href="/tunes/popular" className="btn primary" prefetch={false}>🔥 Most Popular Tunes</Link>
-            <Link href="/tunes/newest" className="btn" prefetch={false}>✨ Newest Tunes</Link>
-            <Link href="/identify" className="btn" prefetch={false}>🎙️ Identify by Mic</Link>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <Link href="/tunes/popular" className="btn primary" prefetch={false}>
+              <IconFlame size={15} />
+              Most Popular Tunes
+            </Link>
+            <Link href="/tunes/newest" className="btn" prefetch={false}>
+              <IconSparkles size={15} />
+              Newest Tunes
+            </Link>
+            <Link href="/identify" className="btn" prefetch={false}>
+              <IconMic size={15} />
+              Identify by Mic
+            </Link>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1rem', fontSize: '0.85rem' }}>
+          <div className="chip-group" style={{ justifyContent: 'center', marginTop: '1.25rem' }}>
             {['Reel', 'Jig', 'SlipJig', 'Hornpipe', 'Polka', 'Waltz', 'Slide'].map((t) => (
-              <Link key={t} href={`/tunes?type=${t}`} prefetch={false}>
+              <Link key={t} href={`/tunes?type=${t}`} className="chip" prefetch={false}>
                 {formatTuneType(t)}s
               </Link>
             ))}

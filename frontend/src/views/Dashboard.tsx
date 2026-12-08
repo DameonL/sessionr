@@ -23,6 +23,7 @@ import { currentUserId, showToast, useSignal } from '../state/appState'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { Spinner } from '../components/Spinner'
+import { IconBell, IconCalendar, IconFlame, IconMusic, IconTrophy, IconUsers, IconZap } from '../components/Icons'
 
 export function Dashboard() {
   const userId = useSignal(currentUserId)
@@ -80,40 +81,26 @@ export function Dashboard() {
   const allActivities = activityFeedQuery.data?.pages.flatMap((p) => p.items) ?? []
 
   const getActivityIcon = (act: DashboardActivityItemData) => {
-    if (act.source === 'Group') return '👥'
+    if (act.source === 'Group') return <IconUsers size={16} />
     switch (act.activityType) {
-      case 'SessionRsvp': return '📅'
-      case 'TuneLearned': return '🎻'
-      case 'BadgeEarned': return '🏆'
-      case 'NewFriend': return '🤝'
-      default: return '📢'
+      case 'SessionRsvp': return <IconCalendar size={16} />
+      case 'TuneLearned': return <IconMusic size={16} />
+      case 'BadgeEarned': return <IconTrophy size={16} />
+      case 'NewFriend': return <IconUsers size={16} />
+      default: return <IconBell size={16} />
     }
   }
 
   return (
     <section>
       {/* Practice Streak & Quick Start Banner */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '1rem 1.25rem',
-          marginBottom: '1.25rem',
-          background: 'linear-gradient(135deg, var(--accent-soft), var(--brand-2-soft))',
-          borderLeft: '4px solid var(--accent)',
-          borderRadius: '8px',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-        }}
-      >
+      <div className="streak-banner">
         <div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span>🔥</span>
+          <div className="streak-banner-title">
+            <IconFlame size={19} style={{ color: 'var(--accent)' }} />
             <span>{summary.isPending ? '...' : streakDays > 0 ? `${streakDays} Day Practice Streak` : 'Start Your Practice Streak'}</span>
           </div>
-          <span className="tune-meta" style={{ fontSize: '0.85rem' }}>
+          <span className="tune-meta">
             {practiceStats.data
               ? `${practiceStats.data.lastWeek.practicedDays}/${practiceStats.data.lastWeek.totalDays} days practiced this week • ${practiceStats.data.tunesPracticedToday} tune${practiceStats.data.tunesPracticedToday === 1 ? '' : 's'} practiced today`
               : streakDays > 0
@@ -121,8 +108,9 @@ export function Dashboard() {
                 : 'Start a practice session to build your streak!'}
           </span>
         </div>
-        <Link href="/practice" prefetch={false} className="primary" style={{ textDecoration: 'none', padding: '0.4rem 0.9rem', fontSize: '0.9rem' }}>
-          ⚡ Open Practice Room
+        <Link href="/practice" prefetch={false} className="btn primary">
+          <IconZap size={15} />
+          Open Practice Room
         </Link>
       </div>
 
@@ -131,14 +119,15 @@ export function Dashboard() {
         <div
           className="card"
           style={{
-            padding: '0.85rem 1rem',
+            padding: '0.9rem 1.1rem',
             marginBottom: '1.25rem',
             background: 'var(--rust-soft)',
-            borderLeft: '4px solid var(--learning)',
-            borderRadius: '8px',
+            borderLeft: '4px solid var(--rust)',
           }}
         >
-          <strong style={{ fontSize: '0.95rem' }}>🔔 Pending Group Join Requests:</strong>
+          <strong style={{ fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <IconBell size={15} /> Pending Group Join Requests:
+          </strong>
           <ul style={{ margin: '0.35rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
             {pendingRequests.map((req) => (
               <li key={req.groupId}>

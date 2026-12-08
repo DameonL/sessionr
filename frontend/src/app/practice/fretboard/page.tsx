@@ -20,6 +20,7 @@ import { usePageMeta, SITE_ORIGIN } from '../../../hooks/usePageMeta'
 import { useQueryFilters } from '../../../hooks/useQueryFilters'
 import { InfiniteScrollSentinel } from '../../../components/InfiniteScrollSentinel'
 import { Spinner } from '../../../components/Spinner'
+import { IconCheck, IconSearch, IconX } from '../../../components/Icons'
 
 const FretboardTrainer = lazy(() =>
   import('../../../components/FretboardTrainer').then((m) => ({ default: m.FretboardTrainer })),
@@ -367,24 +368,22 @@ function PublicTunePicker({
           ;(document.activeElement as HTMLElement | null)?.blur()
           setParams({ q: searchInput.trim() })
         }}
-        className="detail-controls"
+        className="filter-bar"
       >
-        <input
-          className="search-box"
-          type="search"
-          placeholder="Search tunes by name or alternate name…"
-          value={searchInput}
-          onChange={(e) => {
-            setSearchInput(e.target.value)
-            if (!e.target.value && submittedSearch) setParams({ q: '' })
-          }}
-        />
-        <button type="submit">🔍 Search</button>
-      </form>
-
-      <div className="detail-controls">
-        <label>
-          Filter by type
+        <label className="filter-bar-search">
+          Search tunes
+          <input
+            type="search"
+            placeholder="Search by name or alternate name…"
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value)
+              if (!e.target.value && submittedSearch) setParams({ q: '' })
+            }}
+          />
+        </label>
+        <label className="filter-bar-field">
+          Type
           <select value={filterType} onChange={(e) => setParams({ type: e.target.value })}>
             <option value="">All types</option>
             {TUNE_TYPES.map((type) => (
@@ -394,8 +393,8 @@ function PublicTunePicker({
             ))}
           </select>
         </label>
-        <label>
-          Filter by key
+        <label className="filter-bar-field">
+          Key
           <select value={filterKey} onChange={(e) => setParams({ key: e.target.value })}>
             <option value="">All keys</option>
             {keyOptions.map((key) => (
@@ -405,7 +404,7 @@ function PublicTunePicker({
             ))}
           </select>
         </label>
-        <label>
+        <label className="filter-bar-field">
           Sort by
           <select value={sort} onChange={(e) => setParams({ sort: e.target.value })}>
             <option value="popular">Most Popular</option>
@@ -413,19 +412,24 @@ function PublicTunePicker({
             <option value="newest">Newest</option>
           </select>
         </label>
-        {hasFilters && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setSearchInput('')
-              setParams({ q: '', type: '', key: '' })
-            }}
-          >
-            ✕ Clear filters
+        <div className="filter-bar-actions">
+          <button type="submit" className="primary">
+            <IconSearch size={15} /> Search
           </button>
-        )}
-      </div>
+          {hasFilters && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setSearchInput('')
+                setParams({ q: '', type: '', key: '' })
+              }}
+            >
+              <IconX size={15} /> Clear
+            </button>
+          )}
+        </div>
+      </form>
 
       {tunesQuery.isLoading && <div className="spinner-row"><Spinner /></div>}
       {tunesQuery.isError && <p className="error">Could not load tunes.</p>}
@@ -434,15 +438,23 @@ function PublicTunePicker({
         {tunes.map((t) => (
           <li key={t.tuneId} className="card">
             <button type="button" className="tune-row" onClick={() => onPick(t)}>
-              <span className="tune-title">{t.title}</span>
-              <span className="tune-meta">
-                {formatTuneType(t.tuneType)} · {t.key}
-                {ownedTuneIds.has(t.tuneId) && (
-                  <> · <span className="in-repertoire">✓ In your repertoire</span></>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <span className="tune-title" style={{ display: 'block' }}>{t.title}</span>
+                {t.repertoireCount > 0 && (
+                  <span className="tune-meta" style={{ fontSize: '0.8rem' }}>
+                    {t.repertoireCount} {t.repertoireCount === 1 ? 'player' : 'players'}
+                  </span>
                 )}
-                {t.repertoireCount > 0 &&
-                  ` · ${t.repertoireCount} ${t.repertoireCount === 1 ? 'player' : 'players'}`}
-              </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {ownedTuneIds.has(t.tuneId) && (
+                  <span className="badge badge-active">
+                    <IconCheck size={12} /> In repertoire
+                  </span>
+                )}
+                <span className="badge">{formatTuneType(t.tuneType)}</span>
+                <span className="badge">{t.key}</span>
+              </div>
             </button>
           </li>
         ))}

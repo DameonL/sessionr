@@ -2,6 +2,13 @@
 
 import Link from '@/utils/routerCompat'
 import { usePageMeta, SITE_ORIGIN } from '@/hooks/usePageMeta'
+import {
+  IconArrowRight,
+  IconHeadphones,
+  IconMic,
+  IconMusic,
+  IconUsers,
+} from '../components/Icons'
 
 const LANDING_JSON_LD = [
   {
@@ -45,74 +52,115 @@ export function Landing() {
 
   return (
     <section>
-      <div className="card" style={{ padding: '2rem', textAlign: 'center' }}>
-        <h1 style={{ marginTop: 0 }}>sessionr — Traditional Session Practice &amp; Tune Library</h1>
-        <p className="tune-meta" style={{ maxWidth: '42rem', margin: '0 auto', lineHeight: 1.6 }}>
+      <div className="landing-hero">
+        <div className="landing-hero-eyebrow">
+          <IconMusic size={14} />
+          Traditional Session Companion
+        </div>
+        <h1>Traditional Session Practice &amp; Tune Library</h1>
+        <p>
           Browse thousands of traditional Irish, Scottish, and folk tunes in ABC notation, play sheet
           music with tempo and accompaniment controls, identify unknown tunes from a live recording,
           and discover local music sessions — no account required.
         </p>
-        <div className="detail-controls" style={{ justifyContent: 'center', marginTop: '1.25rem' }}>
-          <Link href="/tunes" className="btn primary" prefetch={false}>Browse Tunes</Link>
-          <Link href="/identify" className="btn" prefetch={false}>Identify a Tune</Link>
-          <Link href="/groups" className="btn" prefetch={false}>Browse Groups</Link>
-          <Link href="/login" className="btn" prefetch={false}>Sign In</Link>
+        <div className="landing-hero-actions">
+          <Link href="/tunes" className="btn primary" prefetch={false}>
+            <IconMusic size={16} />
+            Browse Tunes
+          </Link>
+          <Link href="/identify" className="btn" prefetch={false}>
+            <IconMic size={16} />
+            Identify a Tune
+          </Link>
+          <Link href="/groups" className="btn" prefetch={false}>
+            <IconUsers size={16} />
+            Browse Groups
+          </Link>
+          <Link href="/login" className="btn secondary" prefetch={false}>
+            Sign In
+          </Link>
         </div>
       </div>
 
       <div className="landing-grid">
         <article className="card landing-card">
           <div>
+            <div className="landing-card-icon">
+              <IconMusic size={20} />
+            </div>
             <h2>ABC Tune Library &amp; Player</h2>
             <p>
               Search tunes by title or alternate name, explore community ABC settings, transpose keys,
               and loop phrases with built-in metronome and bodhrán backing.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-            <Link href="/tunes/popular" prefetch={false}>Most Popular →</Link>
-            <Link href="/tunes/newest" prefetch={false}>Newest Tunes →</Link>
+          <div className="landing-card-links">
+            <Link href="/tunes/popular" prefetch={false}>
+              Most Popular <IconArrowRight size={14} />
+            </Link>
+            <Link href="/tunes/newest" prefetch={false}>
+              Newest Tunes <IconArrowRight size={14} />
+            </Link>
           </div>
         </article>
 
         <article className="card landing-card">
           <div>
+            <div className="landing-card-icon">
+              <IconMic size={20} />
+            </div>
             <h2>Tune Identifier</h2>
             <p>
               Hear a reel or jig at a session? Record a short clip on your phone or laptop microphone
               to match the melody against the tune library right in your browser.
             </p>
           </div>
-          <div>
-            <Link href="/identify" prefetch={false}>Try Tune Identifier →</Link>
+          <div className="landing-card-links">
+            <Link href="/identify" prefetch={false}>
+              Try Tune Identifier <IconArrowRight size={14} />
+            </Link>
           </div>
         </article>
 
         <article className="card landing-card">
           <div>
+            <div className="landing-card-icon">
+              <IconHeadphones size={20} />
+            </div>
             <h2>Ear &amp; Interval Practice</h2>
             <p>
-              Learn traditional melodies phrase-by-phrase by ear and sharpen your pitch recognition
-              with customizable musical interval drills.
+              Learn traditional melodies phrase-by-phrase by ear, drill musical intervals, and map
+              melodies directly onto your stringed instrument&apos;s fretboard.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.9rem' }}>
-            <Link href="/practice/ear" prefetch={false}>Ear Training →</Link>
-            <Link href="/practice/intervals" prefetch={false}>Interval Trainer →</Link>
-            <Link href="/practice/fretboard" prefetch={false}>Fretboard Mapper →</Link>
+          <div className="landing-card-links">
+            <Link href="/practice/ear" prefetch={false}>
+              Ear Training <IconArrowRight size={14} />
+            </Link>
+            <Link href="/practice/intervals" prefetch={false}>
+              Interval Trainer <IconArrowRight size={14} />
+            </Link>
+            <Link href="/practice/fretboard" prefetch={false}>
+              Fretboard Mapper <IconArrowRight size={14} />
+            </Link>
           </div>
         </article>
 
         <article className="card landing-card">
           <div>
+            <div className="landing-card-icon">
+              <IconUsers size={20} />
+            </div>
             <h2>Session Groups &amp; Medley Sets</h2>
             <p>
               Find public session groups near you, browse shared master tune lists and session
               calendars, and explore medley sets with circle-of-fifths key transitions.
             </p>
           </div>
-          <div>
-            <Link href="/groups" prefetch={false}>Explore Session Groups →</Link>
+          <div className="landing-card-links">
+            <Link href="/groups" prefetch={false}>
+              Explore Session Groups <IconArrowRight size={14} />
+            </Link>
           </div>
         </article>
       </div>

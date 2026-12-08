@@ -6,6 +6,7 @@ import { formatTuneType, getRepertoireTuneIds, type TuneSummary } from '../../se
 import { InfiniteScrollSentinel } from '../../components/InfiniteScrollSentinel'
 import { Spinner } from '../../components/Spinner'
 import { currentUserId, useSignal } from '../../state/appState'
+import { IconCheck } from '../../components/Icons'
 
 /** Shared results list for the tune library views (search + browse). */
 export function TuneResultsList({
@@ -50,16 +51,25 @@ export function TuneResultsList({
 
       <ul className="tune-list">
         {tunes.map((tune) => (
-          <li key={tune.tuneId} className="card tune-row">
-            <Link href={`/tunes/${tune.tuneId}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit' }} prefetch={false}>
-              <span className="tune-title">{tune.title}</span>
-              <span className="tune-meta" style={{ display: 'block', marginTop: '0.25rem' }}>
-                {formatTuneType(tune.tuneType)} · {tune.key}
-                {ownedTuneIds.has(tune.tuneId) && <> · <span className="in-repertoire">✓ In your repertoire</span></>}
-                {showRepertoireCount && (
-                  <> · In {tune.repertoireCount} {tune.repertoireCount === 1 ? 'repertoire' : 'repertoires'}</>
+          <li key={tune.tuneId} className="card">
+            <Link href={`/tunes/${tune.tuneId}`} className="tune-row" prefetch={false}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <span className="tune-title" style={{ display: 'block' }}>{tune.title}</span>
+                {showRepertoireCount && typeof tune.repertoireCount === 'number' && (
+                  <span className="tune-meta" style={{ fontSize: '0.8rem' }}>
+                    In {tune.repertoireCount} {tune.repertoireCount === 1 ? 'repertoire' : 'repertoires'}
+                  </span>
                 )}
-              </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {ownedTuneIds.has(tune.tuneId) && (
+                  <span className="badge badge-active">
+                    <IconCheck size={12} /> In repertoire
+                  </span>
+                )}
+                <span className="badge">{formatTuneType(tune.tuneType)}</span>
+                <span className="badge">{tune.key}</span>
+              </div>
             </Link>
           </li>
         ))}

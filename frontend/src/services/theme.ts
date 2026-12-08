@@ -16,8 +16,8 @@ const DEFAULT_THEME: ThemePreference = 'system'
 
 /** Kept in sync with the --bg token for each palette in index.css. */
 const THEME_COLOR: Record<'light' | 'dark', string> = {
-  dark: '#121212',
-  light: '#f5f4f2',
+  dark: '#0f1115',
+  light: '#f6f5f1',
 }
 
 function isThemePreference(value: unknown): value is ThemePreference {

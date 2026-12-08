@@ -26,9 +26,9 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        // Matches the real --bg token in src/index.css, not the old slate-900 value.
-        background_color: '#121212',
-        theme_color: '#121212',
+        // Matches the real --bg token in src/index.css.
+        background_color: '#0f1115',
+        theme_color: '#0f1115',
         // 'any' and 'maskable' are separate entries on purpose, never merged onto one.
         // Android 8+ masks launcher icons to an arbitrary shape, so it needs the padded
         // variant; the unpadded ones would get their edges clipped. Equally, the padded

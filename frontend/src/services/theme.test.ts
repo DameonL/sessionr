@@ -66,9 +66,9 @@ describe('theme preference', () => {
   it('retints the theme-color meta to match the resolved palette', () => {
     const meta = () => document.querySelector('meta[name="theme-color"]')!.getAttribute('content')
     applyTheme('light')
-    expect(meta()).toBe('#f5f4f2')
+    expect(meta()).toBe('#f6f5f1')
     applyTheme('dark')
-    expect(meta()).toBe('#121212')
+    expect(meta()).toBe('#0f1115')
   })
 
   it('follows a live OS change while on system, but not once overridden', () => {
