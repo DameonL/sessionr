@@ -21,6 +21,26 @@ import {
 import { currentUserProfile, useSignal, showToast } from '../state/appState'
 import { validateAbc } from '../services/abcTools'
 import { Spinner } from '../components/Spinner'
+import {
+  IconCheck,
+  IconClock,
+  IconDownload,
+  IconEdit,
+  IconGlobe,
+  IconLock,
+  IconMapPin,
+  IconMusic,
+  IconPause,
+  IconPlay,
+  IconRepeat,
+  IconSearch,
+  IconShield,
+  IconSparkles,
+  IconTarget,
+  IconTrash,
+  IconUsers,
+  IconWrench,
+} from '../components/Icons'
 
 export function ModeratorView() {
   const profile = useSignal(currentUserProfile)
@@ -266,7 +286,9 @@ export function ModeratorView() {
   if (!profile?.isModerator) {
     return (
       <section className="card" style={{ padding: '2rem', textAlign: 'center', margin: '2rem auto', maxWidth: '600px' }}>
-        <h2 style={{ color: 'var(--danger)' }}>🛡️ Access Restricted</h2>
+        <h2 style={{ color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <IconShield size={20} /> Access Restricted
+        </h2>
         <p>You must be an authenticated Moderator (Azure Entra ID Group member) to view this dashboard.</p>
         <Link href="/" className="nav-pill" style={{ display: 'inline-block', marginTop: '1rem' }}>
           Back to Dashboard
@@ -292,7 +314,8 @@ export function ModeratorView() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h1 style={{ margin: 0, fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span>🛡️ Moderator Command Center</span>
+              <IconShield size={24} style={{ color: 'var(--accent)' }} />
+              <span>Moderator Command Center</span>
             </h1>
             <p style={{ margin: '0.5rem 0 0 0', color: 'var(--muted)', fontSize: '0.95rem' }}>
               Review recent user submissions, approve pending tunes and groups, inspect private groups, and moderate content.
@@ -313,28 +336,28 @@ export function ModeratorView() {
           onClick={() => setActiveTab('tunes')}
           style={{ cursor: 'pointer' }}
         >
-          🎵 Unreviewed Tunes ({unreviewedTunesTotal})
+          <IconMusic size={15} /> Unreviewed Tunes ({unreviewedTunesTotal})
         </button>
         <button
           className={`nav-pill ${activeTab === 'groups' ? 'active' : ''}`}
           onClick={() => setActiveTab('groups')}
           style={{ cursor: 'pointer' }}
         >
-          👥 Unreviewed Groups ({unreviewedGroupsTotal})
+          <IconUsers size={15} /> Unreviewed Groups ({unreviewedGroupsTotal})
         </button>
         <button
           className={`nav-pill ${activeTab === 'all-groups' ? 'active' : ''}`}
           onClick={() => setActiveTab('all-groups')}
           style={{ cursor: 'pointer' }}
         >
-          🌐 All & Private Groups Directory
+          <IconGlobe size={15} /> All &amp; Private Groups Directory
         </button>
         <button
           className={`nav-pill ${activeTab === 'maintenance' ? 'active' : ''}`}
           onClick={() => setActiveTab('maintenance')}
           style={{ cursor: 'pointer' }}
         >
-          🛠️ Maintenance
+          <IconWrench size={15} /> Maintenance
         </button>
       </div>
 
@@ -347,7 +370,9 @@ export function ModeratorView() {
             <p className="error">Failed to load unreviewed tunes.</p>
           ) : unreviewedTuneItems.length === 0 ? (
             <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--muted)' }}>
-              <p style={{ fontSize: '1.1rem', margin: 0 }}>🎉 All submitted tunes have been reviewed!</p>
+              <p style={{ fontSize: '1.05rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                <IconSparkles size={18} style={{ color: 'var(--accent)' }} /> All submitted tunes have been reviewed!
+              </p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -371,13 +396,13 @@ export function ModeratorView() {
                         onClick={() => approveTuneMutation.mutate(tune.tuneId)}
                         disabled={approveTuneMutation.isPending}
                       >
-                        ✓ Approve & Publish
+                        <IconCheck size={14} /> Approve &amp; Publish
                       </button>
                       <button
                         className="secondary"
                         onClick={() => handleOpenEdit(tune)}
                       >
-                        ✏️ Edit Master ABC
+                        <IconEdit size={14} /> Edit Master ABC
                       </button>
                       <button
                         className="secondary danger-hover"
@@ -388,7 +413,7 @@ export function ModeratorView() {
                         }}
                         disabled={deleteTuneMutation.isPending}
                       >
-                        🗑️ Delete
+                        <IconTrash size={14} /> Delete
                       </button>
                     </div>
                   </div>
@@ -422,7 +447,9 @@ export function ModeratorView() {
             <p className="error">Failed to load unreviewed groups.</p>
           ) : unreviewedGroupItems.length === 0 ? (
             <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--muted)' }}>
-              <p style={{ fontSize: '1.1rem', margin: 0 }}>🎉 All newly created groups have been reviewed!</p>
+              <p style={{ fontSize: '1.05rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                <IconSparkles size={18} style={{ color: 'var(--accent)' }} /> All newly created groups have been reviewed!
+              </p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -431,12 +458,12 @@ export function ModeratorView() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
                       <h3 style={{ margin: '0 0 0.25rem 0' }}>
-                        <Link href={`/group/${group.groupId}`} prefetch={false} className="quiet-link">
-                          {group.isPrivate ? '🔒 ' : ''}{group.name}
+                        <Link href={`/group/${group.groupId}`} prefetch={false} className="quiet-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          {group.isPrivate && <IconLock size={15} />}{group.name}
                         </Link>
                       </h3>
-                      <span className="tune-meta">
-                        📍 {group.city ?? 'No location'} · {group.isPrivate ? 'Private' : 'Public'} · {group.memberCount} members · Created {new Date(group.createdAt).toLocaleDateString()}
+                      <span className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <IconMapPin size={13} /> {group.city ?? 'No location'} · {group.isPrivate ? 'Private' : 'Public'} · {group.memberCount} members · Created {new Date(group.createdAt).toLocaleDateString()}
                       </span>
                     </div>
 
@@ -446,10 +473,10 @@ export function ModeratorView() {
                         onClick={() => approveGroupMutation.mutate(group.groupId)}
                         disabled={approveGroupMutation.isPending}
                       >
-                        ✓ Mark Reviewed & Approved
+                        <IconCheck size={14} /> Mark Reviewed &amp; Approved
                       </button>
-                      <Link href={`/group/${group.groupId}`} className="secondary" prefetch={false}>
-                        🔍 Inspect Group
+                      <Link href={`/group/${group.groupId}`} className="btn secondary" prefetch={false}>
+                        <IconSearch size={14} /> Inspect Group
                       </Link>
                     </div>
                   </div>
@@ -490,12 +517,15 @@ export function ModeratorView() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
                       <h3 style={{ margin: '0 0 0.25rem 0' }}>
-                        <Link href={`/group/${group.groupId}`} prefetch={false} className="quiet-link">
-                          {group.isPrivate ? '🔒 ' : ''}{group.name}
+                        <Link href={`/group/${group.groupId}`} prefetch={false} className="quiet-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          {group.isPrivate && <IconLock size={15} />}{group.name}
                         </Link>
                       </h3>
-                      <span className="tune-meta">
-                        📍 {group.city ?? 'No location'} · {group.isPrivate ? 'Private Group' : 'Public Group'} · {group.memberCount} members · Status: {group.isReviewed ? '✅ Reviewed' : '⏳ Pending Review'}
+                      <span className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <IconMapPin size={13} /> {group.city ?? 'No location'} · {group.isPrivate ? 'Private Group' : 'Public Group'} · {group.memberCount} members · Status:{' '}
+                        {group.isReviewed
+                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent)' }}><IconCheck size={13} /> Reviewed</span>
+                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}><IconClock size={13} /> Pending Review</span>}
                       </span>
                     </div>
 
@@ -524,7 +554,9 @@ export function ModeratorView() {
       {activeTab === 'maintenance' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid var(--accent)' }}>
-            <h3 style={{ margin: '0 0 0.5rem 0' }}>🎯 Tune identification backfill</h3>
+            <h3 style={{ margin: '0 0 0.5rem 0', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <IconTarget size={17} /> Tune identification backfill
+            </h3>
             <p style={{ margin: '0 0 0.75rem 0', color: 'var(--muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
               Recomputes the melodic heuristics and match fingerprint for every tune and setting from its
               ABC, then rebuilds the in-memory match index. Every write path already does this for new
@@ -549,14 +581,14 @@ export function ModeratorView() {
                   }
                 }}
               >
-                {backfillMutation.isPending ? 'Running…' : '▶ Run backfill & refresh index'}
+                {backfillMutation.isPending ? 'Running…' : <><IconPlay size={13} /> Run backfill &amp; refresh index</>}
               </button>
               <button
                 className="secondary"
                 disabled={maintenanceBusy}
                 onClick={() => refreshIndexMutation.mutate()}
               >
-                {refreshIndexMutation.isPending ? 'Refreshing…' : '🔄 Refresh match index only'}
+                {refreshIndexMutation.isPending ? 'Refreshing…' : <><IconRepeat size={14} /> Refresh match index only</>}
               </button>
             </div>
 
@@ -589,7 +621,9 @@ export function ModeratorView() {
           </div>
 
           <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid var(--brand-2)' }}>
-            <h3 style={{ margin: '0 0 0.5rem 0' }}>📥 Migrate thesession.org Tune Library</h3>
+            <h3 style={{ margin: '0 0 0.5rem 0', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <IconDownload size={17} /> Migrate thesession.org Tune Library
+            </h3>
             <p style={{ margin: '0 0 0.75rem 0', color: 'var(--muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
               Imports all tunes and alternate settings from <code>adactio/TheSession-data/json/tunes.json</code> in
               resumable batches, normalizing titles (&ldquo;Name, The&rdquo; → &ldquo;The Name&rdquo;), keys, ABC
@@ -626,7 +660,7 @@ export function ModeratorView() {
                 disabled={migrationRunning || maintenanceBusy}
                 onClick={() => runMigration(true)}
               >
-                {migrationRunning && migrationDryRun ? 'Running dry run…' : '🔍 Dry Run Preview'}
+                {migrationRunning && migrationDryRun ? 'Running dry run…' : <><IconSearch size={14} /> Dry Run Preview</>}
               </button>
               <button
                 className="primary"
@@ -637,7 +671,7 @@ export function ModeratorView() {
                   }
                 }}
               >
-                {migrationRunning && !migrationDryRun ? 'Migrating…' : '▶ Run Bulk Migration'}
+                {migrationRunning && !migrationDryRun ? 'Migrating…' : <><IconPlay size={13} /> Run Bulk Migration</>}
               </button>
               {migrationRunning && (
                 <button
@@ -646,7 +680,7 @@ export function ModeratorView() {
                     migrationStopRef.current = true
                   }}
                 >
-                  ⏸ Pause after current batch
+                  <IconPause size={14} /> Pause after current batch
                 </button>
               )}
             </div>

@@ -20,7 +20,7 @@ import { RepertoireBackup } from '../components/RepertoireBackup'
 import { TuneSettingsModal } from '../components/TuneSettingsModal'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { Spinner } from '../components/Spinner'
-import { IconX } from '../components/Icons'
+import { IconDownload, IconX } from '../components/Icons'
 import { titleSortKey } from '../services/titleSort'
 
 function getSortKey(item: RepertoireListItem, field: 'title' | 'tuneType' | 'key'): string {
@@ -244,7 +244,7 @@ export function Repertoire() {
                       {/* One mutation drives every row, so say which row is actually working. */}
                       {importMutation.isPending && importMutation.variables === result.theSessionId
                         ? 'Importing…'
-                        : '⬇ Import'}
+                        : <><IconDownload size={14} /> Import</>}
                     </button>
                   </li>
                 ))}
@@ -306,7 +306,7 @@ function TunebookImport({ userId, onImported }: { userId: string; onImported: ()
           disabled={tunebookMutation.isPending || !parsedMemberId}
           onClick={() => tunebookMutation.mutate()}
         >
-          {tunebookMutation.isPending ? 'Importing… (this can take a while)' : '⬇ Import tunebook'}
+          {tunebookMutation.isPending ? 'Importing… (this can take a while)' : <><IconDownload size={14} /> Import tunebook</>}
         </button>
       </div>
       {result && (

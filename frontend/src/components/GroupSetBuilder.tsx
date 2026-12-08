@@ -15,6 +15,7 @@ import {
 import { useAuthStatus } from '../state/appState'
 import { normalizeTitleForSorting } from '../services/abcTools'
 import { Spinner } from './Spinner'
+import { IconPlay, IconX } from './Icons'
 
 interface DraftItem {
   groupTuneId: string
@@ -158,7 +159,7 @@ export function GroupSetBuilder({
           )}
           <div className="detail-controls">
             <Link href={`/groupset/${set.groupSetId}`} prefetch={false}>
-              <button>▶ View &amp; play</button>
+              <button className="primary"><IconPlay size={13} /> View &amp; play</button>
             </Link>
             {isAdmin && (
               <>
@@ -284,7 +285,7 @@ function GroupSetEditor({
                 onClick={() => removeItem(index)}
                 aria-label="Remove"
               >
-                ✕
+                <IconX size={14} />
               </button>
             </span>
           </li>

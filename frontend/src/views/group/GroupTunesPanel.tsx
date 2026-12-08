@@ -12,6 +12,7 @@ import {
 } from '../../services/api'
 import { normalizeTitleForSorting } from '../../services/abcTools'
 import { TuneSettingsModal } from '../../components/TuneSettingsModal'
+import { IconSearch } from '../../components/Icons'
 import { useGroupDetail } from './groupDetailContext'
 
 export function GroupTunesPanel() {
@@ -103,8 +104,8 @@ export function GroupTunesPanel() {
               onChange={(e) => setTuneSearchInput(e.target.value)}
               style={{ flex: 1 }}
             />
-            <button type="submit" style={{ padding: '0.45rem 1rem' }}>
-              🔍 Search
+            <button type="submit" className="primary" style={{ padding: '0.45rem 1rem' }}>
+              <IconSearch size={15} /> Search
             </button>
           </form>
 

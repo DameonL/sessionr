@@ -14,6 +14,7 @@ import {
 } from '../services/metronome'
 
 import { toAbcjsSwing } from '../services/swing'
+import { IconVolume } from './Icons'
 
 export { toAbcjsSwing }
 
@@ -121,7 +122,7 @@ export function MetronomeControls({ useMetronome, metronomeSound, toggleMetronom
   return (
     <>
       <button className={useMetronome ? 'toggled' : ''} aria-pressed={useMetronome} onClick={toggleMetronome}>
-        🔊 Metronome
+        <IconVolume size={14} /> Metronome
       </button>
       {useMetronome && (
         <label>

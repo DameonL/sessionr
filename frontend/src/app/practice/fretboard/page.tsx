@@ -274,7 +274,7 @@ function RepertoirePicker({
             className="secondary"
             onClick={() => setParams({ q: '', type: '', key: '', status: '' })}
           >
-            ✕ Clear filters
+            <IconX size={14} /> Clear filters
           </button>
         )}
       </div>

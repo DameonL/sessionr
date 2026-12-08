@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createGroupUpdate, deleteGroupUpdate, type GroupUpdateData, parseServerDate } from '../services/api'
 import { currentUserProfile, useSignal, showToast } from '../state/appState'
+import { IconMegaphone } from './Icons'
 
 interface GroupUpdatesProps {
   groupId: string
@@ -58,7 +59,9 @@ export function GroupUpdates({ groupId, userId, isAdmin, updates }: GroupUpdates
   return (
     <div style={{ marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h2 style={{ margin: 0 }}>📢 Group Updates & Announcements</h2>
+        <h2 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <IconMegaphone size={18} /> Group Updates &amp; Announcements
+        </h2>
         {isAdmin && !showPostForm && (
           <button onClick={() => setShowPostForm(true)}>+ Post Update</button>
         )}

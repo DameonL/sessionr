@@ -21,6 +21,7 @@ import { showBadgeToasts } from '../services/badges'
 import { TuneSettingsModal } from '../components/TuneSettingsModal'
 import { DebouncedNumberInput } from '../components/DebouncedNumberInput'
 import { Spinner } from '../components/Spinner'
+import { IconEdit, IconGuitar, IconSettings } from '../components/Icons'
 
 // Dynamically import TunePlayer to prevent abcjs SSR errors
 const TunePlayer = lazy(() => import('../components/TunePlayer').then((m) => ({ default: m.TunePlayer })))
@@ -142,13 +143,13 @@ export function TuneDetail({ userTuneId }: { userTuneId?: string }) {
             onLogPractice={() => practiceMutation.mutate()}
             isPracticedToday={practicedToday}
             isLoggingPractice={practiceMutation.isPending}
-            logPracticeLabel="✓ Mark practiced"
+            logPracticeLabel="Mark practiced"
           />
           <div className="detail-controls">
-            <button onClick={() => setEditingAbc(effectiveAbc)}>✎ Edit setting</button>
-            <button className="secondary" onClick={() => setShowSettingsModal(true)}>⚙ Alternate Settings & Names</button>
-            <Link href={`/practice/fretboard?userTuneId=${encodeURIComponent(item.userTuneId)}`} prefetch={false}>
-              <button type="button" className="secondary">🗺 Map on Fretboard</button>
+            <button onClick={() => setEditingAbc(effectiveAbc)}><IconEdit size={14} /> Edit setting</button>
+            <button className="secondary" onClick={() => setShowSettingsModal(true)}><IconSettings size={14} /> Alternate Settings &amp; Names</button>
+            <Link href={`/practice/fretboard?userTuneId=${encodeURIComponent(item.userTuneId)}`} className="btn secondary" prefetch={false}>
+              <IconGuitar size={14} /> Map on Fretboard
             </Link>
             {item.hasCustomAbc && (
               <button

@@ -77,7 +77,7 @@ export default function DailyQueuePage() {
             targetBpm={current.targetBpm}
             tuneType={current.tuneType}
             onLogPractice={() => handlePractice(current.userTuneId, current.title)}
-            logPracticeLabel="✓ Done — log practice"
+            logPracticeLabel="Done — log practice"
           />
         </div>
       )}

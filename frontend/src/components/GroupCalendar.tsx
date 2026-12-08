@@ -14,6 +14,18 @@ import {
   parseServerDate,
 } from '../services/api'
 import { showToast } from '../state/appState'
+import {
+  IconBan,
+  IconCalendar,
+  IconCheck,
+  IconClock,
+  IconGlobe,
+  IconHelpCircle,
+  IconMapPin,
+  IconMessageSquare,
+  IconRepeat,
+  IconX,
+} from './Icons'
 
 interface GroupCalendarProps {
   groupId: string
@@ -252,9 +264,11 @@ export function GroupCalendar({
     <div className="card" style={{ padding: '1.5rem', marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div>
-          <h2 style={{ margin: 0 }}>📅 Meeting Calendar</h2>
-          <span className="tune-meta" style={{ fontSize: '0.8rem', marginTop: '0.2rem', display: 'inline-block' }}>
-            🌐 Group Time Zone: <strong>{timeZone}</strong>
+          <h2 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+            <IconCalendar size={18} /> Meeting Calendar
+          </h2>
+          <span className="tune-meta" style={{ fontSize: '0.8rem', marginTop: '0.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <IconGlobe size={13} /> Group Time Zone: <strong>{timeZone}</strong>
           </span>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -269,7 +283,9 @@ export function GroupCalendar({
 
       {allSchedules.length > 0 && (
         <div style={{ marginBottom: '1rem' }}>
-          <strong style={{ color: 'var(--accent)', fontSize: '0.9rem' }}>🕒 Meeting Schedules:</strong>
+          <strong style={{ color: 'var(--accent)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <IconClock size={14} /> Meeting Schedules:
+          </strong>
           <ul style={{ margin: '0.35rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
             {allSchedules.map((sch, i) => (
               <li key={i} style={{ marginBottom: '0.2rem' }}>
@@ -393,7 +409,9 @@ export function GroupCalendar({
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: sch.exception ? 'var(--muted)' : 'var(--accent)' }}>
-                        <span>{sch.exception ? '🚫' : '🔄'}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                          {sch.exception ? <IconBan size={15} /> : <IconRepeat size={15} />}
+                        </span>
                         <span>
                           <strong>{sch.exception ? 'Cancelled: ' : 'Group Meeting: '}</strong>
                           <span style={{ textDecoration: sch.exception ? 'line-through' : 'none' }}>
@@ -434,8 +452,8 @@ export function GroupCalendar({
                     {!sch.exception && !hasExistingSession && (
                       <div style={{ marginTop: '0.5rem' }}>
                         {isPast ? (
-                          <span className="tune-meta italic" style={{ fontSize: '0.8rem' }}>
-                            ⏳ Past meeting — RSVPs closed
+                          <span className="tune-meta italic" style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <IconClock size={13} /> Past meeting — RSVPs closed
                           </span>
                         ) : isMember ? (
                           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -475,8 +493,13 @@ export function GroupCalendar({
                 return (
                   <div key={s.groupSessionId} style={{ padding: '0.65rem 0.75rem', background: 'var(--surface-3)', borderRadius: '6px', borderLeft: '3px solid var(--brand-2)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div>
-                        <strong>📍 {s.isCancelled ? '❌ ' : ''}{s.title}</strong> {s.location ? `at ${s.location}` : ''} ({parseServerDate(s.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <IconMapPin size={14} style={{ color: 'var(--accent)' }} />
+                          {s.isCancelled && <IconX size={14} style={{ color: 'var(--danger)' }} />}
+                          {s.title}
+                        </strong>{' '}
+                        {s.location ? `at ${s.location}` : ''} ({parseServerDate(s.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
                       </div>
                       <div className="tune-meta" style={{ fontSize: '0.8rem' }}>
                         {s.goingCount} going · {s.maybeCount} maybe · {s.notGoingCount} can&apos;t go
@@ -484,8 +507,9 @@ export function GroupCalendar({
                     </div>
 
                     {s.notes && (
-                      <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.85rem', color: 'var(--muted)', lineHeight: 1.4 }}>
-                        💬 <strong>Notes / Description:</strong> {s.notes}
+                      <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.85rem', color: 'var(--muted)', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
+                        <IconMessageSquare size={14} style={{ marginTop: '0.15rem' }} />
+                        <span><strong>Notes / Description:</strong> {s.notes}</span>
                       </p>
                     )}
 
@@ -493,13 +517,17 @@ export function GroupCalendar({
                       <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', background: 'var(--surface-2)', borderRadius: '6px', fontSize: '0.8rem' }}>
                         {goingAttendees.length > 0 && (
                           <div style={{ marginBottom: maybeAttendees.length > 0 ? '0.25rem' : 0 }}>
-                            <strong style={{ color: 'var(--accent)' }}>✅ Going ({goingAttendees.length}):</strong>{' '}
+                            <strong style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                              <IconCheck size={13} /> Going ({goingAttendees.length}):
+                            </strong>{' '}
                             <span>{goingAttendees.map((a) => a.displayName).join(', ')}</span>
                           </div>
                         )}
                         {maybeAttendees.length > 0 && (
                           <div>
-                            <strong style={{ color: 'var(--learning)' }}>❓ Maybe ({maybeAttendees.length}):</strong>{' '}
+                            <strong style={{ color: 'var(--learning)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                              <IconHelpCircle size={13} /> Maybe ({maybeAttendees.length}):
+                            </strong>{' '}
                             <span>{maybeAttendees.map((a) => a.displayName).join(', ')}</span>
                           </div>
                         )}
@@ -509,8 +537,8 @@ export function GroupCalendar({
                     {!s.isCancelled && (
                       isPast ? (
                         <div style={{ marginTop: '0.5rem' }}>
-                          <span className="tune-meta italic" style={{ fontSize: '0.8rem' }}>
-                            ⏳ Past event — RSVPs closed
+                          <span className="tune-meta italic" style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <IconClock size={13} /> Past event — RSVPs closed
                           </span>
                         </div>
                       ) : isMember ? (

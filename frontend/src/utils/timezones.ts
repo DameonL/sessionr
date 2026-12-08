@@ -286,25 +286,25 @@ export function getTimeZoneGroups(filterQuery: string = '', currentSelection?: s
   const groups: TimeZoneGroup[] = []
 
   if (popularOptions.length > 0) {
-    groups.push({ label: '🌟 Popular & Detected', options: popularOptions })
+    groups.push({ label: 'Popular & Detected', options: popularOptions })
   }
   if (americasOptions.length > 0) {
-    groups.push({ label: '🌎 Americas', options: americasOptions })
+    groups.push({ label: 'Americas', options: americasOptions })
   }
   if (europeOptions.length > 0) {
-    groups.push({ label: '🌍 Europe', options: europeOptions })
+    groups.push({ label: 'Europe', options: europeOptions })
   }
   if (asiaPacificOptions.length > 0) {
-    groups.push({ label: '🌏 Asia & Pacific', options: asiaPacificOptions })
+    groups.push({ label: 'Asia & Pacific', options: asiaPacificOptions })
   }
   if (africaMiddleEastOptions.length > 0) {
-    groups.push({ label: '🌍 Africa & Middle East', options: africaMiddleEastOptions })
+    groups.push({ label: 'Africa & Middle East', options: africaMiddleEastOptions })
   }
   if (utcUniversalOptions.length > 0) {
-    groups.push({ label: '🌐 UTC & Universal', options: utcUniversalOptions })
+    groups.push({ label: 'UTC & Universal', options: utcUniversalOptions })
   }
   if (otherOptions.length > 0) {
-    groups.push({ label: '📍 Other Regions', options: otherOptions })
+    groups.push({ label: 'Other Regions', options: otherOptions })
   }
 
   return groups

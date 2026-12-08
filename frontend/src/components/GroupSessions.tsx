@@ -15,6 +15,7 @@ import {
 } from '../services/api'
 import { useAuthStatus, showToast } from '../state/appState'
 import { Spinner } from './Spinner'
+import { IconCheck, IconClock, IconHelpCircle, IconX } from './Icons'
 
 function toDatetimeLocalValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -280,8 +281,8 @@ function SessionCard({
     <div className="card" style={{ padding: '1rem', marginTop: '0.75rem' }}>
       <div className="set-header">
         <div>
-          <strong style={{ fontSize: '1.05rem' }}>
-            {session.isCancelled && '❌ '}
+          <strong style={{ fontSize: '1.05rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            {session.isCancelled && <IconX size={15} style={{ color: 'var(--danger)' }} />}
             {session.title}
           </strong>
           <span className="tune-meta" style={{ display: 'block', marginTop: '0.15rem' }}>
@@ -301,13 +302,17 @@ function SessionCard({
         <div style={{ marginTop: '0.65rem', padding: '0.5rem 0.75rem', background: 'var(--surface-2)', borderRadius: '6px', fontSize: '0.85rem' }}>
           {goingAttendees.length > 0 && (
             <div style={{ marginBottom: maybeAttendees.length > 0 ? '0.35rem' : 0 }}>
-              <strong style={{ color: 'var(--accent)' }}>✅ Going ({goingAttendees.length}):</strong>{' '}
+              <strong style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                <IconCheck size={14} /> Going ({goingAttendees.length}):
+              </strong>{' '}
               <span>{goingAttendees.map((a) => a.displayName).join(', ')}</span>
             </div>
           )}
           {maybeAttendees.length > 0 && (
             <div>
-              <strong style={{ color: 'var(--learning)' }}>❓ Maybe ({maybeAttendees.length}):</strong>{' '}
+              <strong style={{ color: 'var(--learning)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                <IconHelpCircle size={14} /> Maybe ({maybeAttendees.length}):
+              </strong>{' '}
               <span>{maybeAttendees.map((a) => a.displayName).join(', ')}</span>
             </div>
           )}
@@ -317,8 +322,8 @@ function SessionCard({
       {!session.isCancelled && (
         isPast ? (
           <div style={{ marginTop: '0.65rem' }}>
-            <span className="tune-meta italic" style={{ fontSize: '0.85rem' }}>
-              ⏳ Past event — RSVPs closed
+            <span className="tune-meta italic" style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              <IconClock size={14} /> Past event — RSVPs closed
             </span>
           </div>
         ) : isMember ? (

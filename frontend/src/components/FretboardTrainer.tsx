@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import abcjs from 'abcjs'
 import { fixAbcRepeats } from '../services/abcTools'
 import { anchorTimerToAudio, ensureAudioContextReady, waitForAudioClock } from '../services/audioClock'
+import { IconEdit, IconPause, IconPlay, IconSettings } from './Icons'
 import {
   DEFAULT_CUSTOM_TUNING,
   INSTRUMENT_PRESETS,
@@ -501,7 +502,7 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
             onClick={() => setShowAdvanced((prev) => !prev)}
             aria-expanded={showAdvanced}
           >
-            {showAdvanced ? '⚙ Hide Advanced' : '⚙ Advanced'}
+            {showAdvanced ? <><IconSettings size={14} /> Hide Advanced</> : <><IconSettings size={14} /> Advanced</>}
           </button>
         </div>
 
@@ -600,7 +601,7 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
                   className="secondary"
                   onClick={customizeCurrentPreset}
                 >
-                  ✎ Edit Custom Tuning
+                  <IconEdit size={14} /> Edit Custom Tuning
                 </button>
               )}
             </div>
@@ -706,10 +707,10 @@ export function FretboardTrainer({ item }: { item: FretboardTuneInput }) {
         <div className="fb-transport-bar">
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {playbackStatus === 'playing' ? (
-              <button type="button" onClick={pausePlayback}>⏸ Pause</button>
+              <button type="button" onClick={pausePlayback}><IconPause size={14} /> Pause</button>
             ) : (
               <button type="button" onClick={startOrResumePlayback} disabled={evaluation.notes.length === 0}>
-                {playbackStatus === 'paused' ? '▶ Resume' : '▶ Play'}
+                {playbackStatus === 'paused' ? <><IconPlay size={14} /> Resume</> : <><IconPlay size={14} /> Play</>}
               </button>
             )}
             <button

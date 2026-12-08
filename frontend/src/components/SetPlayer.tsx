@@ -28,6 +28,24 @@ import { primeMediaSession } from "../services/mediaSession";
 import { usePlayerMediaSession } from "../hooks/usePlayerMediaSession";
 import { DEFAULT_EMPHASIS_PERCENT, loadTunePlaybackPrefs, saveTunePlaybackPrefs } from "../services/tunePlaybackPrefs";
 import { getDefaultTargetBpm } from "../services/api";
+import {
+  IconCheck,
+  IconDownload,
+  IconDrum,
+  IconListMusic,
+  IconMaximize,
+  IconMusic,
+  IconPause,
+  IconPlay,
+  IconRepeat,
+  IconShuffle,
+  IconStop,
+  IconTarget,
+  IconType,
+  IconUsers,
+  IconVolume,
+  IconX,
+} from "./Icons";
 import { buildMidiFile, downloadMidiFile } from "../services/midiExport";
 import { transformNoteMapTracks } from "../services/midiPlaybackPipeline";
 import { isCompoundMeter, toAbcjsSwing } from "../services/swing";
@@ -2030,10 +2048,10 @@ export function SetPlayer({
       {isFullscreen && isReady && (
         <div className={`fullscreen-controls ${showFsControls ? "" : "hidden"}`}>
           <button onClick={() => (status === "playing" ? pause() : status === "paused" ? resume() : play())} title={status === "playing" ? "Pause" : "Play"}>
-            {status === "playing" ? "⏸" : "▶"}
+            {status === "playing" ? <IconPause size={15} /> : <IconPlay size={15} />}
           </button>
           <button onClick={() => stop(false)} disabled={status === "stopped" && positionSec === 0} title="Stop">
-            ■
+            <IconStop size={14} />
           </button>
           <button
             className={repeat ? "toggled" : ""}
@@ -2045,7 +2063,7 @@ export function SetPlayer({
               applyRepeatChange({ repeat: !repeat });
             }}
           >
-            🔁
+            <IconRepeat size={15} />
           </button>
           <div className="fs-seek-track">
             <span className="time-label">{formatTime(positionSec)}</span>
@@ -2080,7 +2098,7 @@ export function SetPlayer({
             <span className="time-label">{formatTime(currentTotalSec)}</span>
           </div>
           <button onClick={toggleFullscreen} title="Exit Fullscreen">
-            ✕
+            <IconX size={16} />
           </button>
         </div>
       )}
@@ -2093,11 +2111,11 @@ export function SetPlayer({
 
       {isReady && (<>
       <div className="player-controls primary-controls">
-        <button onClick={() => (status === "playing" ? pause() : status === "paused" ? resume() : play())}>
-          {status === "playing" ? "⏸ Pause" : isSingle ? "▶ Play" : "▶ Play set"}
+        <button className="primary" onClick={() => (status === "playing" ? pause() : status === "paused" ? resume() : play())}>
+          {status === "playing" ? <><IconPause size={14} /> Pause</> : isSingle ? <><IconPlay size={14} /> Play</> : <><IconPlay size={14} /> Play set</>}
         </button>
         <button onClick={() => stop(false)} disabled={status === "stopped" && positionSec === 0}>
-          ■ Stop
+          <IconStop size={13} /> Stop
         </button>
         <button
           className={repeat ? "toggled" : ""}
@@ -2109,7 +2127,7 @@ export function SetPlayer({
             applyRepeatChange({ repeat: !repeat });
           }}
         >
-          {isSingle ? "🔁 Repeat" : "🔁 Repeat set"}
+          <IconRepeat size={14} /> {isSingle ? "Repeat" : "Repeat set"}
         </button>
         {repeat && (
           <label className="reps-label">
@@ -2134,8 +2152,8 @@ export function SetPlayer({
             onClick={onLogPractice}
           >
             {isPracticedToday
-              ? "✓ Practiced today"
-              : logPracticeLabel || (isSingle ? "✓ Log practice" : "✓ Log set practice")}
+              ? <><IconCheck size={14} /> Practiced today</>
+              : <><IconCheck size={14} /> {logPracticeLabel || (isSingle ? "Log practice" : "Log set practice")}</>}
           </button>
         )}
         <button
@@ -2144,7 +2162,7 @@ export function SetPlayer({
           title="Switch between the engraved staff and the ABC source. Playback follows along in both."
           onClick={() => setViewMode((v) => (v === "abc" ? "sheet" : "abc"))}
         >
-          {viewMode === "abc" ? "🔤 ABC" : "🎼 Sheet"}
+          {viewMode === "abc" ? <><IconType size={14} /> ABC</> : <><IconListMusic size={14} /> Sheet</>}
         </button>
         <button
           type="button"
@@ -2152,9 +2170,9 @@ export function SetPlayer({
           disabled={!isReady}
           title="Download a MIDI file using your configured repeats, tempo, swing, emphasis, and instruments"
         >
-          ⬇ MIDI
+          <IconDownload size={14} /> MIDI
         </button>
-        <button onClick={toggleFullscreen}>⛶ Fullscreen</button>
+        <button onClick={toggleFullscreen}><IconMaximize size={14} /> Fullscreen</button>
         <button
           className={showAdvanced ? "toggled" : ""}
           aria-pressed={showAdvanced}
@@ -2164,22 +2182,22 @@ export function SetPlayer({
         </button>
         {trainer.armed && (
           <span className="badge badge-working" title="Speed Trainer is active and controlling repeats">
-            🎯 Speed Trainer ({trainer.startBpm} → {trainer.targetBpm} BPM)
+            <IconTarget size={12} /> Speed Trainer ({trainer.startBpm} → {trainer.targetBpm} BPM)
           </span>
         )}
         {metronome.useMetronome && (
           <span className="badge badge-working" title="Metronome active">
-            🔊 Metronome ({metronome.metronomeSound.label})
+            <IconVolume size={12} /> Metronome ({metronome.metronomeSound.label})
           </span>
         )}
         {bodhran && (
           <span className="badge badge-working" title="Bodhrán drum active">
-            🥁 Bodhrán
+            <IconDrum size={12} /> Bodhrán
           </span>
         )}
         {isBandMode && (
           <span className="badge badge-working" title="Band mode active">
-            👥 Band ({bandPrefs.count} players)
+            <IconUsers size={12} /> Band ({bandPrefs.count} players)
           </span>
         )}
       </div>
@@ -2286,7 +2304,7 @@ export function SetPlayer({
                   updateTrainer({ armed: nextArmed });
                 }}
               >
-                🎯 Speed trainer
+                <IconTarget size={14} /> Speed trainer
               </button>
               {trainer.armed && (
                 <>
@@ -2341,7 +2359,7 @@ export function SetPlayer({
               >
                 {markA !== null ? "Set loop end" : loop ? "New loop" : "Set loop start"}
               </button>
-              {(loop || markA !== null) && <button onClick={clearLoop}>✕ Loop off</button>}
+              {(loop || markA !== null) && <button onClick={clearLoop}><IconX size={14} /> Loop off</button>}
             </div>
           </div>
 
@@ -2354,7 +2372,7 @@ export function SetPlayer({
                 onClick={() => updateBandPrefs({ mode: isBandMode ? "solo" : "band" })}
                 title="Solo: one instrument with melody/chords/bass. Band: several independent players, like a folk session."
               >
-                {isBandMode ? "👥 Band" : "🎻 Solo"}
+                {isBandMode ? <><IconUsers size={14} /> Band</> : <><IconMusic size={14} /> Solo</>}
               </button>
               <button
                 className={bodhran ? "toggled" : ""}
@@ -2362,7 +2380,7 @@ export function SetPlayer({
                 onClick={toggleBodhran}
                 title="Toggle automated bodhrán folk drum backing"
               >
-                🥁 Bodhrán
+                <IconDrum size={14} /> Bodhrán
               </button>
             </div>
 
@@ -2400,7 +2418,7 @@ export function SetPlayer({
                     onClick={() => setBandVoices(pickBandVoices(bandPrefs.eligiblePrograms, bandPrefs.count))}
                     title="Pick a fresh set of instruments from the eligible list below"
                   >
-                    🎲 Randomize
+                    <IconShuffle size={14} /> Randomize
                   </button>
                 </div>
                 <div className="player-controls">

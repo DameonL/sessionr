@@ -17,6 +17,7 @@ import { currentUserId, currentUserProfile, useAuthStatus, useSignal, showToast 
 import { Spinner } from './Spinner'
 import { NewSettingForm } from './NewSettingForm'
 import { AddAliasButton, TuneAliases } from './TuneAliases'
+import { IconPlay, IconTrash } from './Icons'
 
 // Dynamically imported to prevent abcjs SSR errors.
 const SheetMusic = lazy(() => import('./SheetMusic').then((m) => ({ default: m.SheetMusic })))
@@ -228,7 +229,7 @@ export function TuneView({
                       onClick={() => setExpandedSettingId(isExpanded ? null : s.tuneSettingId)}
                     >
                       {isPage
-                        ? isExpanded ? 'Hide Player' : '▶ Play & Practice'
+                        ? isExpanded ? 'Hide Player' : <><IconPlay size={13} /> Play &amp; Practice</>
                         : isExpanded ? 'Hide Sheet' : 'Preview'}
                     </button>
 
@@ -265,7 +266,7 @@ export function TuneView({
                         disabled={deleteSettingMutation.isPending}
                         title="Delete this setting"
                       >
-                        🗑️ Delete Setting
+                        <IconTrash size={14} /> Delete Setting
                       </button>
                     )}
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { activeErrorReport, dismissErrorReport, showToast, useSignal } from '../state/appState'
+import { IconAlertTriangle, IconX } from './Icons'
 
 /**
  * Global surface for genuine error responses. Unlike toasts it persists until
@@ -33,9 +34,11 @@ export function ErrorReportModal() {
     <div className="error-report-overlay" role="alertdialog" aria-modal="true" onClick={dismissErrorReport}>
       <div className="error-report-modal" onClick={(e) => e.stopPropagation()}>
         <div className="error-report-header">
-          <span className="error-report-title">⚠️ {report.title}</span>
+          <span className="error-report-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <IconAlertTriangle size={16} /> {report.title}
+          </span>
           <button className="error-report-close" onClick={dismissErrorReport} aria-label="Dismiss">
-            ✕
+            <IconX size={16} />
           </button>
         </div>
 

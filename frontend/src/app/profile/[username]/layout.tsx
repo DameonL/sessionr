@@ -22,6 +22,18 @@ import { BadgeModal } from '../../../components/BadgeModal'
 import { QRCodeModal } from '../../../components/QRCodeModal'
 import { Spinner } from '../../../components/Spinner'
 import { TabNav, type Tab } from '../../../components/TabNav'
+import {
+  IconCheck,
+  IconClock,
+  IconListMusic,
+  IconMapPin,
+  IconMusic,
+  IconPlus,
+  IconQrCode,
+  IconShield,
+  IconUser,
+  IconX,
+} from '../../../components/Icons'
 import { PublicProfileProvider } from '../../../views/profile/publicProfileContext'
 import { usePageMeta } from '../../../hooks/usePageMeta'
 
@@ -195,9 +207,9 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
 
   const base = `/profile/${slug}`
   const tabs: Tab[] = [
-    { href: base, label: 'Overview', icon: '👤' },
-    { href: `${base}/tunes`, label: 'Tunes', icon: '🎵', badge: profile.data.activeTuneCount },
-    { href: `${base}/sets`, label: 'Sets', icon: '🎼', badge: profile.data.setCount },
+    { href: base, label: 'Overview', icon: <IconUser size={15} /> },
+    { href: `${base}/tunes`, label: 'Tunes', icon: <IconMusic size={15} />, badge: profile.data.activeTuneCount },
+    { href: `${base}/sets`, label: 'Sets', icon: <IconListMusic size={15} />, badge: profile.data.setCount },
   ]
 
   return (
@@ -219,7 +231,9 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
           }}
         >
           <div>
-            <strong>👋 Scanned Friend QR Code!</strong>
+            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <IconQrCode size={16} /> Scanned Friend QR Code!
+            </strong>
             <div style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
               Send a friend request to connect with {displayName}.
             </div>
@@ -229,7 +243,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
             onClick={() => sendRequestMutation.mutate()}
             disabled={sendRequestMutation.isPending}
           >
-            {sendRequestMutation.isPending ? 'Sending…' : '➕ Send Friend Request'}
+            {sendRequestMutation.isPending ? 'Sending…' : <><IconPlus size={15} /> Send Friend Request</>}
           </button>
         </div>
       )}
@@ -240,8 +254,8 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
             <h1 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span>{displayName}</span>
             </h1>
-            {location && <p className="tune-meta">📍 {location}</p>}
-            {instruments && <p className="tune-meta">🎻 {instruments}</p>}
+            {location && <p className="tune-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><IconMapPin size={14} /> {location}</p>}
+            {instruments && <p className="tune-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><IconMusic size={14} /> {instruments}</p>}
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -250,7 +264,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
               onClick={() => setShowQrModal(true)}
               title="Show friend invite QR code"
             >
-              📱 Share QR Code
+              <IconQrCode size={15} /> Share QR Code
             </button>
 
             {viewerProfile && viewerProfile.userId !== resolvedUserId && friendshipStatus && (
@@ -261,7 +275,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
                     onClick={() => sendRequestMutation.mutate()}
                     disabled={sendRequestMutation.isPending}
                   >
-                    {sendRequestMutation.isPending ? 'Sending…' : '➕ Add Friend'}
+                    {sendRequestMutation.isPending ? 'Sending…' : <><IconPlus size={15} /> Add Friend</>}
                   </button>
                 )}
 
@@ -272,7 +286,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
                     disabled={cancelRequestMutation.isPending}
                     title="Click to cancel pending request"
                   >
-                    {cancelRequestMutation.isPending ? 'Cancelling…' : '⏳ Request Sent (Cancel)'}
+                    {cancelRequestMutation.isPending ? 'Cancelling…' : <><IconClock size={14} /> Request Sent (Cancel)</>}
                   </button>
                 )}
 
@@ -283,14 +297,14 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
                       onClick={() => friendshipId && acceptRequestMutation.mutate(friendshipId)}
                       disabled={acceptRequestMutation.isPending}
                     >
-                      {acceptRequestMutation.isPending ? 'Accepting…' : '✓ Accept Request'}
+                      {acceptRequestMutation.isPending ? 'Accepting…' : <><IconCheck size={13} /> Accept Request</>}
                     </button>
                     <button
                       className="secondary btn-sm"
                       onClick={() => friendshipId && declineRequestMutation.mutate(friendshipId)}
                       disabled={declineRequestMutation.isPending}
                     >
-                      {declineRequestMutation.isPending ? 'Declining…' : '✕ Decline'}
+                      {declineRequestMutation.isPending ? 'Declining…' : <><IconX size={13} /> Decline</>}
                     </button>
                   </div>
                 )}
@@ -302,7 +316,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
                     disabled={removeFriendMutation.isPending}
                     style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
                   >
-                    {removeFriendMutation.isPending ? 'Removing…' : '✓ Friends (Unfriend)'}
+                    {removeFriendMutation.isPending ? 'Removing…' : <><IconCheck size={14} /> Friends (Unfriend)</>}
                   </button>
                 )}
               </>
@@ -310,7 +324,7 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
 
             {isViewerModerator && (
               <button className="secondary" onClick={handleOpenSanitize}>
-                🛡️ Edit Profile
+                <IconShield size={15} /> Edit Profile
               </button>
             )}
           </div>
@@ -339,7 +353,9 @@ export default function PublicProfileLayout({ children }: { children: React.Reac
       {showSanitizeModal && (
         <div className="modal-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="modal-card" style={{ maxWidth: '550px', width: '100%', padding: '1.75rem' }}>
-            <h2 style={{ marginTop: 0 }}>🛡️ Edit User Profile: {displayName}</h2>
+            <h2 style={{ marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <IconShield size={18} /> Edit User Profile: {displayName}
+            </h2>
             <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
               Clear or sanitize inappropriate text in this user's profile fields.
             </p>

@@ -12,6 +12,7 @@ import {
   updateUserTune,
 } from '../services/api'
 import { formatRhythmHeader } from '../services/abcTools'
+import { IconDownload, IconUpload } from './Icons'
 
 interface ImportStatus {
   total: number
@@ -402,11 +403,11 @@ export function RepertoireBackup({ userId, onImported }: RepertoireBackupProps) 
       </p>
       
       <div className="detail-controls">
-        <button onClick={handleExportCsv} disabled={repertoireQuery.isPending}>⬆ Export CSV</button>
-        <button onClick={handleExportJson} disabled={repertoireQuery.isPending}>⬆ Export JSON</button>
+        <button onClick={handleExportCsv} disabled={repertoireQuery.isPending}><IconUpload size={14} /> Export CSV</button>
+        <button onClick={handleExportJson} disabled={repertoireQuery.isPending}><IconUpload size={14} /> Export JSON</button>
 
         <button onClick={() => fileInputRef.current?.click()} disabled={importing || repertoireQuery.isPending}>
-          {importing ? 'Importing…' : '⬇ Import File'}
+          {importing ? 'Importing…' : <><IconDownload size={14} /> Import File</>}
         </button>
         <input
           ref={fileInputRef}

@@ -23,7 +23,7 @@ import { currentUserId, showToast, useSignal } from '../state/appState'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { Spinner } from '../components/Spinner'
-import { IconBell, IconCalendar, IconFlame, IconMusic, IconTrophy, IconUsers, IconZap } from '../components/Icons'
+import { IconBell, IconCalendar, IconCheck, IconClock, IconFlame, IconMusic, IconTrophy, IconUsers, IconZap } from '../components/Icons'
 
 export function Dashboard() {
   const userId = useSignal(currentUserId)
@@ -201,21 +201,23 @@ export function Dashboard() {
       {/* Upcoming Group Meetings */}
       {(upcomingMeetings.data ?? []).length > 0 && (
         <div style={{ marginBottom: '1.5rem' }}>
-          <h2>📅 Upcoming Group Meetings</h2>
+          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+            <IconCalendar size={18} /> Upcoming Group Meetings
+          </h2>
           {(upcomingMeetings.data ?? []).map((m, idx) => {
             const meetingDate = new Date(m.startsAt)
             return (
               <div key={m.groupSessionId || `${m.groupId}-${m.startsAt}-${idx}`} className="card" style={{ padding: '0.85rem 1rem', marginBottom: '0.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <Link href={`/group/${m.groupId}`} prefetch={false} style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--accent)', textDecoration: 'none' }}>
-                      👥 {m.groupName}
+                    <Link href={`/group/${m.groupId}`} prefetch={false} style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <IconUsers size={14} /> {m.groupName}
                     </Link>
                     <div style={{ marginTop: '0.2rem', fontWeight: 600 }}>
                       {m.title} {m.location ? `· ${m.location}` : ''}
                     </div>
-                    <div className="tune-meta" style={{ fontSize: '0.8rem', marginTop: '0.15rem' }}>
-                      🕒 {meetingDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at {meetingDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    <div className="tune-meta" style={{ fontSize: '0.8rem', marginTop: '0.15rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <IconClock size={13} /> {meetingDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at {meetingDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                   <div>
@@ -225,8 +227,8 @@ export function Dashboard() {
                       </span>
                     )}
                     {m.goingCount > 0 && (
-                      <span className="tune-meta" style={{ fontSize: '0.8rem', marginLeft: '0.5rem' }}>
-                        ✅ {m.goingCount} going
+                      <span className="tune-meta" style={{ fontSize: '0.8rem', marginLeft: '0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <IconCheck size={13} style={{ color: 'var(--accent)' }} /> {m.goingCount} going
                       </span>
                     )}
                   </div>
@@ -240,16 +242,18 @@ export function Dashboard() {
       {/* Unified Lazy-Loaded Activity Feed */}
       <div style={{ marginTop: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-          <h2 style={{ margin: 0 }}>⚡ Activity Feed</h2>
+          <h2 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+            <IconZap size={18} /> Activity Feed
+          </h2>
           <div style={{ display: 'flex', gap: '0.4rem' }}>
             {(['all', 'groups', 'friends'] as const).map((f) => (
               <button
                 key={f}
-                className={filter === f ? '' : 'secondary'}
+                className={filter === f ? 'toggled' : 'secondary'}
                 style={{ padding: '0.25rem 0.65rem', fontSize: '0.8rem', textTransform: 'capitalize' }}
                 onClick={() => setFilter(f)}
               >
-                {f === 'all' ? 'All Activity' : f === 'groups' ? '👥 Groups' : '🤝 Friends'}
+                {f === 'all' ? 'All Activity' : f === 'groups' ? <><IconUsers size={13} /> Groups</> : <><IconUsers size={13} /> Friends</>}
               </button>
             ))}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { type RecurrencePattern } from '../services/api'
+import { IconCalendar, IconRepeat, IconTrash } from './Icons'
 
 export interface ScheduleDraft {
   id: string
@@ -72,7 +73,9 @@ export function GroupScheduleBuilder({ schedules, onChange, disabled }: GroupSch
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <label style={{ fontWeight: 600 }}>📅 Meeting Schedules ({schedules.length})</label>
+        <label style={{ fontWeight: 600, flexDirection: 'row', alignItems: 'center' }}>
+          <IconCalendar size={15} /> Meeting Schedules ({schedules.length})
+        </label>
         <button
           type="button"
           className="secondary"
@@ -105,8 +108,8 @@ export function GroupScheduleBuilder({ schedules, onChange, disabled }: GroupSch
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--accent)' }}>
-                  🔄 Schedule #{idx + 1}: {s.name ? `${s.name} (${summaryText})` : summaryText}
+                <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <IconRepeat size={14} /> Schedule #{idx + 1}: {s.name ? `${s.name} (${summaryText})` : summaryText}
                 </span>
                 <button
                   type="button"
@@ -115,7 +118,7 @@ export function GroupScheduleBuilder({ schedules, onChange, disabled }: GroupSch
                   disabled={disabled}
                   style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', height: 'auto' }}
                 >
-                  🗑️ Remove
+                  <IconTrash size={14} /> Remove
                 </button>
               </div>
 

@@ -8,6 +8,7 @@ import { GroupScheduleBuilder, ScheduleDraft, generateScheduleText } from './Gro
 import { GroupUpdates } from './GroupUpdates'
 import { showToast } from '../state/appState'
 import { getDetectedTimeZone, getTimeZoneGroups } from '../utils/timezones'
+import { IconAlertTriangle, IconCalendar, IconMapPin, IconMegaphone, IconSettings } from './Icons'
 
 interface GroupAdminSettingsProps {
   details: GroupDetails
@@ -119,7 +120,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* 1. General Group Info Form */}
       <form className="card" onSubmit={handleInfoSubmit} style={{ padding: '1.5rem', background: 'var(--surface-2)' }}>
-        <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>⚙️ General Group Settings</h3>
+        <h3 style={{ marginTop: 0, marginBottom: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <IconSettings size={17} /> General Group Settings
+        </h3>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
@@ -171,7 +174,7 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
                     style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', margin: 0 }}
                     onClick={() => setTimeZone(detectedTz)}
                   >
-                    📍 Use My Local Time Zone ({detectedTz})
+                    <IconMapPin size={13} /> Use My Local Time Zone ({detectedTz})
                   </button>
                 )}
               </div>
@@ -180,7 +183,7 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
                 type="text"
                 value={tzFilter}
                 onChange={(e) => setTzFilter(e.target.value)}
-                placeholder="🔍 Search time zones (e.g. London, York, UTC-05)..."
+                placeholder="Search time zones (e.g. London, York, UTC-05)…"
                 style={{ width: '100%', marginBottom: '0.35rem', fontSize: '0.85rem' }}
                 disabled={infoSaving}
               />
@@ -227,7 +230,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
 
       {/* 2. Meeting Schedules Builder */}
       <form className="card" onSubmit={handleSchedulesSubmit} style={{ padding: '1.5rem', background: 'var(--surface-2)' }}>
-        <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>📅 Meeting Schedules & Recurrence</h3>
+        <h3 style={{ marginTop: 0, marginBottom: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <IconCalendar size={17} /> Meeting Schedules &amp; Recurrence
+        </h3>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <GroupScheduleBuilder
@@ -248,7 +253,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
 
       {/* 3. Group Feed Updates & Announcements */}
       <div className="card" style={{ padding: '1.5rem', background: 'var(--surface-2)' }}>
-        <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>📢 Group Feed Announcements & Updates</h3>
+        <h3 style={{ marginTop: 0, marginBottom: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <IconMegaphone size={17} /> Group Feed Announcements &amp; Updates
+        </h3>
         <p className="tune-meta" style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}>
           Post updates, announcements, or pub session news to the group feed. Administrators can also delete existing updates.
         </p>
@@ -264,7 +271,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
       {/* 4. Danger Zone: Delete Group (Owner Only) */}
       {isOwner && (
         <div className="danger-zone">
-          <h3 className="danger-zone-heading">⚠️ Danger Zone</h3>
+          <h3 className="danger-zone-heading" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+            <IconAlertTriangle size={17} /> Danger Zone
+          </h3>
           <p className="tune-meta" style={{ marginBottom: '1rem' }}>
             As the owner, you can permanently delete this group, its meeting schedules, shared sets, and membership records. This action cannot be undone.
           </p>

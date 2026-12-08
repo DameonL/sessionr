@@ -21,6 +21,7 @@ import { currentUserId, useSignal } from '../state/appState'
 import { parseSuggestionReason } from '../services/suggestions'
 import { Spinner } from '../components/Spinner'
 import { compareTitles } from '../services/titleSort'
+import { IconPlay, IconX } from '../components/Icons'
 
 // Dynamically import SetPlayer to prevent abcjs SSR errors
 const SetPlayer = lazy(() => import('../components/SetPlayer').then((m) => ({ default: m.SetPlayer })))
@@ -151,8 +152,8 @@ export function SetBuilder() {
             </ul>
           )}
           <div className="detail-controls">
-            <Link href={`/set/${set.setId}`} prefetch={false}>
-              <button>▶ View &amp; play</button>
+            <Link href={`/set/${set.setId}`} className="btn primary" prefetch={false}>
+              <IconPlay size={13} /> View &amp; play
             </Link>
             <button onClick={() => startEdit(set)}>Edit</button>
             <button className="danger" onClick={() => deleteMutation.mutate(set.setId)}>
@@ -462,7 +463,7 @@ function SetEditor({
         </label>
         {hasPickerFilters && (
           <button className="secondary" onClick={clearPickerFilters}>
-            ✕ Clear filters
+            <IconX size={14} /> Clear filters
           </button>
         )}
       </div>

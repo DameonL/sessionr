@@ -5,6 +5,7 @@ import { useRouter } from '@/utils/routerCompat'
 import jsQR from 'jsqr'
 import { Dialog } from './Dialog'
 import { showToast } from '../state/appState'
+import { IconCamera, IconImage } from './Icons'
 
 interface QRScannerModalProps {
   isOpen: boolean
@@ -156,7 +157,7 @@ export function QRScannerModal({ isOpen, onClose }: QRScannerModalProps) {
   return (
     <Dialog
       isOpen={isOpen}
-      title="📷 Scan QR Code"
+      title="Scan QR Code"
       onClose={() => {
         stopCamera()
         onClose()
@@ -169,14 +170,14 @@ export function QRScannerModal({ isOpen, onClose }: QRScannerModalProps) {
             className={mode === 'camera' ? 'primary' : 'secondary'}
             onClick={() => setMode('camera')}
           >
-            📹 Camera
+            <IconCamera size={15} /> Camera
           </button>
           <button
             type="button"
             className={mode === 'file' ? 'primary' : 'secondary'}
             onClick={() => setMode('file')}
           >
-            🖼️ Upload Photo
+            <IconImage size={15} /> Upload Photo
           </button>
         </div>
 

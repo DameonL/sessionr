@@ -11,6 +11,21 @@ import { usePageMeta, SITE_ORIGIN } from '../../../hooks/usePageMeta'
 import { QRCodeModal } from '../../../components/QRCodeModal'
 import { Spinner } from '../../../components/Spinner'
 import { TabNav, type Tab } from '../../../components/TabNav'
+import {
+  IconArrowLeft,
+  IconBookOpen,
+  IconCalendar,
+  IconClock,
+  IconListMusic,
+  IconLock,
+  IconMapPin,
+  IconMusic,
+  IconQrCode,
+  IconSettings,
+  IconShield,
+  IconUsers,
+  IconZap,
+} from '../../../components/Icons'
 
 export default function GroupDetailLayout({ children }: { children: React.ReactNode }) {
   const { groupId } = useParams<{ groupId: string }>()
@@ -125,9 +140,13 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
     return (
       <section>
         <div style={{ marginBottom: '1rem' }}>
-          <Link href="/groups" prefetch={false}>← Back to groups</Link>
+          <Link href="/groups" prefetch={false} className="quiet-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem', color: 'var(--muted)' }}>
+            <IconArrowLeft size={15} /> Back to groups
+          </Link>
         </div>
-        <h1>🔒 {details.name}</h1>
+        <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+          <IconLock size={22} style={{ color: 'var(--muted)' }} /> {details.name}
+        </h1>
         <div className="card" style={{ padding: '1.5rem', marginTop: '1rem' }}>
           <p>This is a private group. {isPending ? '' : 'You need an invite code or admin approval to join.'}</p>
 
@@ -183,19 +202,21 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
 
   const base = `/group/${groupId}`
   const tabs: Tab[] = [
-    { href: base, label: 'Overview & Calendar', icon: '📅' },
-    { href: `${base}/tunes`, label: 'Master Tune List', icon: '🎵', badge: details.masterTunes.length },
-    { href: `${base}/sets`, label: 'Set Lists', icon: '🎼' },
-    { href: `${base}/repertoire`, label: 'Shared Repertoire', icon: '🎶' },
-    { href: `${base}/activity`, label: 'Activity', icon: '⚡' },
-    { href: `${base}/members`, label: 'Members', icon: '👥', badge: details.members.length },
-    ...(isAdmin ? [{ href: `${base}/settings`, label: 'Settings', icon: '⚙️' }] : []),
+    { href: base, label: 'Overview & Calendar', icon: <IconCalendar size={15} /> },
+    { href: `${base}/tunes`, label: 'Master Tune List', icon: <IconMusic size={15} />, badge: details.masterTunes.length },
+    { href: `${base}/sets`, label: 'Set Lists', icon: <IconListMusic size={15} /> },
+    { href: `${base}/repertoire`, label: 'Shared Repertoire', icon: <IconBookOpen size={15} /> },
+    { href: `${base}/activity`, label: 'Activity', icon: <IconZap size={15} /> },
+    { href: `${base}/members`, label: 'Members', icon: <IconUsers size={15} />, badge: details.members.length },
+    ...(isAdmin ? [{ href: `${base}/settings`, label: 'Settings', icon: <IconSettings size={15} /> }] : []),
   ]
 
   return (
     <section>
       <div style={{ marginBottom: '1rem' }}>
-        <Link href="/groups" prefetch={false}>← Back to groups</Link>
+        <Link href="/groups" prefetch={false} className="quiet-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem', color: 'var(--muted)' }}>
+          <IconArrowLeft size={15} /> Back to groups
+        </Link>
       </div>
 
       {isModerator && details.isPrivate && !isMember && (
@@ -214,20 +235,32 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
             gap: '0.5rem',
           }}
         >
-          <span>🛡️ Moderator Inspection Mode — Viewing Private Group</span>
+          <IconShield size={16} />
+          <span>Moderator Inspection Mode — Viewing Private Group</span>
         </div>
       )}
 
-      <div className="set-header">
+      <div className="page-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0 }}>{details.isPrivate ? '🔒 ' : ''}{details.name}</h1>
-            {details.city && <span style={{ fontSize: '1rem', color: 'var(--accent)', fontWeight: 600 }}>📍 {details.city}</span>}
+            <h1 style={{ margin: 0 }}>
+              {details.isPrivate && <IconLock size={20} style={{ color: 'var(--muted)' }} />}
+              {details.name}
+            </h1>
+            {details.city && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.95rem', color: 'var(--accent)', fontWeight: 600 }}>
+                <IconMapPin size={15} /> {details.city}
+              </span>
+            )}
           </div>
-          <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.35rem', fontSize: '0.85rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
-            <span>{details.members.length} {details.members.length === 1 ? 'member' : 'members'}</span>
+          <div style={{ display: 'flex', gap: '1.15rem', marginTop: '0.4rem', fontSize: '0.85rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <IconUsers size={14} /> {details.members.length} {details.members.length === 1 ? 'member' : 'members'}
+            </span>
             {details.schedules && details.schedules.length > 0 && (
-              <span>🕒 {details.schedules.map((s) => (s.name ? `${s.name} (${s.meetingScheduleText || 'Regular meetup'})` : (s.meetingScheduleText || 'Regular meetup'))).join(' • ')}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <IconClock size={14} /> {details.schedules.map((s) => (s.name ? `${s.name} (${s.meetingScheduleText || 'Regular meetup'})` : (s.meetingScheduleText || 'Regular meetup'))).join(' • ')}
+              </span>
             )}
           </div>
         </div>
@@ -321,7 +354,7 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
             className="secondary"
             onClick={() => setShowQrModal(true)}
           >
-            📱 Show QR Code
+            <IconQrCode size={15} /> Show QR Code
           </button>
         </div>
       </div>

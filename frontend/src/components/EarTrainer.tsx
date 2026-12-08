@@ -22,6 +22,7 @@ import { createPitchListener, midiToNoteName, type PitchListener } from '../serv
 import { INSTRUMENTS, loadInstruments, synthInstrumentOptions } from './instruments'
 import { currentUserId, useSignal } from '../state/appState'
 import { showBadgeToasts } from '../services/badges'
+import { IconCheck, IconMic, IconMusic, IconPlay, IconSparkles, IconVolume } from './Icons'
 
 const EAR_INSTRUMENT_KEY = 'sessionapp.ear-instrument'
 const EAR_MODE_KEY = 'sessionapp.ear-mode'
@@ -764,12 +765,12 @@ export function EarTrainer({ item }: EarTrainerProps) {
 
       {feedback && <p className="badge badge-queue">{feedback}</p>}
       {phase === 'listening' && (
-        <p className="tune-meta">
-          🎤 Listening — play the {barMode ? 'notes back in order' : 'note'} on your instrument…
+        <p className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+          <IconMic size={14} /> Listening — play the {barMode ? 'notes back in order' : 'note'} on your instrument…
         </p>
       )}
-      {phase === 'target' && <p className="tune-meta">🔊 Listen…</p>}
-      {phase === 'phrase-playback' && <p className="tune-meta">🎵 Playing the phrase…</p>}
+      {phase === 'target' && <p className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconVolume size={14} /> Listen…</p>}
+      {phase === 'phrase-playback' && <p className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconMusic size={14} /> Playing the phrase…</p>}
 
       {phase === 'idle' && (
         <div className="detail-controls" style={{ marginBottom: '0.75rem' }}>
@@ -806,8 +807,8 @@ export function EarTrainer({ item }: EarTrainerProps) {
 
       {phase === 'idle' && (
         <div className="detail-controls">
-          <button onClick={begin}>▶ Start ear training</button>
-          <button onClick={hearPhrase}>🎵 Hear the phrase first</button>
+          <button className="primary" onClick={begin}><IconPlay size={14} /> Start ear training</button>
+          <button onClick={hearPhrase}><IconMusic size={14} /> Hear the phrase first</button>
           <label>
             Instrument
             <select
@@ -829,10 +830,10 @@ export function EarTrainer({ item }: EarTrainerProps) {
       {(phase === 'listening' || phase === 'target' || phase === 'hold') && (
         <div className="detail-controls">
           <button onClick={barMode ? playCurrentChunk : playCurrentTarget} disabled={phase !== 'listening'}>
-            🔊 Hear {barMode ? 'bar' : 'note'} again
+            <IconVolume size={14} /> Hear {barMode ? 'bar' : 'note'} again
           </button>
           <button onClick={hearPhrase} disabled={phase !== 'listening'}>
-            🎵 Hear phrase
+            <IconMusic size={14} /> Hear phrase
           </button>
           <button className="danger" onClick={revealCurrent} disabled={phase === 'hold'}>
             Reveal {barMode ? 'bar' : 'note'}
@@ -842,11 +843,13 @@ export function EarTrainer({ item }: EarTrainerProps) {
 
       {phase === 'complete' && (
         <div>
-          <p className="badge badge-queue">🎉 You've learned "{item.title}" by ear!</p>
+          <p className="badge badge-active" style={{ marginBottom: '0.75rem' }}>
+            <IconSparkles size={13} /> You've learned "{item.title}" by ear!
+          </p>
           <div className="detail-controls">
             {canSave ? (
-              <button disabled={practiceMutation.isPending} onClick={() => practiceMutation.mutate()}>
-                ✓ Log practice
+              <button className="primary" disabled={practiceMutation.isPending} onClick={() => practiceMutation.mutate()}>
+                <IconCheck size={14} /> Log practice
               </button>
             ) : (
               <Link href="/login" prefetch={false} onClick={() => rememberReturnUrl()}>

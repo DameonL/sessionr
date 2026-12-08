@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Dialog } from './Dialog'
 import { showToast } from '../state/appState'
+import { IconCopy, IconDownload, IconMaximize } from './Icons'
 
 interface QRCodeModalProps {
   isOpen: boolean
@@ -108,10 +109,10 @@ export function QRCodeModal({
 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', width: '100%', marginTop: '0.5rem' }}>
             <button type="button" className="primary" onClick={handleCopyLink}>
-              📋 Copy Link
+              <IconCopy size={14} /> Copy Link
             </button>
             <button type="button" className="secondary" onClick={handleDownload} disabled={!dataUrl}>
-              ⬇️ Download PNG
+              <IconDownload size={14} /> Download PNG
             </button>
             <button
               type="button"
@@ -120,7 +121,7 @@ export function QRCodeModal({
               disabled={!dataUrl}
               title="Expand for easy phone screen scanning"
             >
-              🔍 Maximize
+              <IconMaximize size={14} /> Maximize
             </button>
           </div>
         </div>

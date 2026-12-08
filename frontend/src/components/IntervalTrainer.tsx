@@ -28,7 +28,7 @@ import {
   type LoggedAnswer,
 } from '../services/intervalStats'
 import { IntervalProgress } from './IntervalProgress'
-import { IconMic, IconPlay, IconType, IconVolume } from './Icons'
+import { IconMic, IconPlay, IconSparkles, IconType, IconVolume } from './Icons'
 import { INSTRUMENTS } from './instruments'
 
 const SETTINGS_KEY = 'sessionapp.interval-training'
@@ -830,10 +830,10 @@ export function IntervalTrainer() {
 
       {inDrill && question && (
         <div>
-          {phase === 'prompt' && <p className="tune-meta">🔊 Listen…</p>}
+          {phase === 'prompt' && <p className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconVolume size={14} /> Listen…</p>}
           {phase === 'listening' && (
-            <p className="tune-meta">
-              🎤 Play the {noteIndex === 0 ? 'first' : 'second'} note on your instrument…
+            <p className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <IconMic size={14} /> Play the {noteIndex === 0 ? 'first' : 'second'} note on your instrument…
             </p>
           )}
           {feedback && <p className="badge badge-queue">{feedback}</p>}
@@ -850,7 +850,7 @@ export function IntervalTrainer() {
 
           <div className="detail-controls">
             <button onClick={playPrompt} disabled={phase === 'prompt' || phase === 'reveal'}>
-              🔊 Hear it again
+              <IconVolume size={14} /> Hear it again
             </button>
             <button className="danger" onClick={skipQuestion} disabled={phase === 'prompt' || phase === 'reveal'}>
               Skip &amp; reveal
@@ -862,8 +862,8 @@ export function IntervalTrainer() {
 
       {phase === 'summary' && (
         <div>
-          <p className="badge badge-queue">
-            🎉 Round complete — {correctCount} of {results.length} right
+          <p className="badge badge-active" style={{ marginBottom: '0.75rem' }}>
+            <IconSparkles size={13} /> Round complete — {correctCount} of {results.length} right
           </p>
           {userId && roundReward && (
             <p className="tune-meta" style={{ marginBottom: '1rem' }}>

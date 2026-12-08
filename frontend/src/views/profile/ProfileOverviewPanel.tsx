@@ -1,6 +1,7 @@
 "use client";
 
 import { getBadgeInfo } from '../../services/badges'
+import { BadgeIcon, IconKey, IconMail, IconMusic, IconShield, IconTrophy, IconUsers } from '../../components/Icons'
 import { usePublicProfile } from './publicProfileContext'
 
 /** The profile's index tab: what the musician says about themselves, and what they've earned. */
@@ -23,12 +24,14 @@ export function ProfileOverviewPanel() {
             fontSize: '0.85rem',
           }}
         >
-          <strong style={{ color: 'var(--accent)' }}>🛡️ Moderator Inspection Details:</strong>
+          <strong style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <IconShield size={15} /> Moderator Inspection Details:
+          </strong>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
-            <div>📧 <strong>Email:</strong> {moderatorDetails.email}</div>
-            <div>🔑 <strong>User ID:</strong> {moderatorDetails.userId}</div>
-            <div>👥 <strong>Group Memberships:</strong> {moderatorDetails.groupCount}</div>
-            <div>🎵 <strong>Repertoire Tunes:</strong> {moderatorDetails.tuneCount}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconMail size={14} /> <strong>Email:</strong> {moderatorDetails.email}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconKey size={14} /> <strong>User ID:</strong> {moderatorDetails.userId}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconUsers size={14} /> <strong>Group Memberships:</strong> {moderatorDetails.groupCount}</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><IconMusic size={14} /> <strong>Repertoire Tunes:</strong> {moderatorDetails.tuneCount}</div>
           </div>
         </div>
       )}
@@ -38,8 +41,8 @@ export function ProfileOverviewPanel() {
 
       {gamification && (
         <div style={{ marginTop: bio || isEmpty ? '1rem' : 0 }}>
-          <div style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-            🏆 {gamification.totalPoints} points
+          <div style={{ fontWeight: 600, marginBottom: '0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <IconTrophy size={16} style={{ color: 'var(--accent)' }} /> {gamification.totalPoints} points
           </div>
           {gamification.badges.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -51,9 +54,9 @@ export function ProfileOverviewPanel() {
                     className="card badge-pill"
                     onClick={() => onSelectBadge(b)}
                     title="Click to view explanation"
-                    style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', cursor: 'pointer' }}
+                    style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   >
-                    {info.emoji} {info.label}
+                    <BadgeIcon icon={info.icon} size={15} style={{ color: 'var(--accent)' }} /> {info.label}
                   </span>
                 )
               })}

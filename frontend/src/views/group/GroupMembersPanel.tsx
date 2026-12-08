@@ -16,6 +16,7 @@ import { showToast } from '../../state/appState'
 import { Dialog } from '../../components/Dialog'
 import { TransferOwnershipModal } from '../../components/TransferOwnershipModal'
 import { QRCodeModal } from '../../components/QRCodeModal'
+import { IconQrCode } from '../../components/Icons'
 import { useGroupDetail } from './groupDetailContext'
 
 function RoleBadge({ role }: { role: GroupMember['role'] }) {
@@ -151,7 +152,7 @@ export function GroupMembersPanel() {
                 style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
                 onClick={() => setShowQrModal(true)}
               >
-                📱 QR Code Invite
+                <IconQrCode size={14} /> QR Code Invite
               </button>
               <button
                 className="secondary"

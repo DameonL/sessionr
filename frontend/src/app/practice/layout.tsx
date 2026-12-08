@@ -10,15 +10,13 @@ import {
   IconClock,
   IconGuitar,
   IconHeadphones,
-  IconListMusic,
   IconSliders,
-  IconUsers,
 } from '../../components/Icons';
 
 /**
- * Ear training and interval drills are open to everyone; the tabs built on a
- * personal repertoire are hidden when signed out and gate themselves (see the
- * RequireAuth wrappers on their routes in App.tsx) if reached by URL.
+ * Ear training and interval drills are open to everyone; the daily queue built
+ * on a personal repertoire is hidden when signed out and gates itself (see the
+ * RequireAuth wrapper on its route in App.tsx) if reached by URL.
  */
 export default function PracticeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/practice/ear';
@@ -28,17 +26,11 @@ export default function PracticeLayout({ children }: { children: React.ReactNode
 
   const tabs: Tab[] = [
     ...(signedIn
-      ? [
-          { href: '/practice/queue', label: 'Daily Queue', icon: <IconClock size={15} /> },
-          { href: '/practice/sets', label: 'Medley Sets', icon: <IconListMusic size={15} /> },
-        ]
+      ? [{ href: '/practice/queue', label: 'Daily Queue', icon: <IconClock size={15} /> }]
       : []),
     { href: '/practice/ear', label: 'Ear Training', icon: <IconHeadphones size={15} /> },
     { href: '/practice/intervals', label: 'Intervals', icon: <IconSliders size={15} /> },
     { href: '/practice/fretboard', label: 'Fretboard', icon: <IconGuitar size={15} /> },
-    ...(signedIn
-      ? [{ href: '/practice/session', label: 'Virtual Session', icon: <IconUsers size={15} /> }]
-      : []),
   ];
 
   // Screen wake lock active for the practice pages
@@ -93,7 +85,7 @@ export default function PracticeLayout({ children }: { children: React.ReactNode
               <Link href="/login" prefetch={false} onClick={() => rememberReturnUrl()}>
                 Sign in
               </Link>{' '}
-              for your daily queue, medley sets, and virtual session.
+              for your daily practice queue.
             </p>
           )}
 

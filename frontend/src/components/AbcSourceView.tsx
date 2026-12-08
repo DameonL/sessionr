@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { IconCopy } from "./Icons";
 
 export interface AbcCursorRange {
   start: number;
@@ -40,7 +41,7 @@ export function AbcSourceView({ abc, cursor, onCopy }: AbcSourceViewProps) {
     <div className="abc-source-view">
       <div className="abc-source-toolbar">
         <button type="button" onClick={onCopy}>
-          📋 Copy ABC
+          <IconCopy size={14} /> Copy ABC
         </button>
       </div>
       <pre className="abc-source-text">

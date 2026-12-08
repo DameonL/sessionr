@@ -27,11 +27,31 @@ import { QRCodeModal } from '../components/QRCodeModal'
 import { QRScannerModal } from '../components/QRScannerModal'
 import { Spinner } from '../components/Spinner'
 import { setThemePreference, themePreference, type ThemePreference } from '../services/theme'
+import {
+  BadgeIcon,
+  IconCheck,
+  IconDownload,
+  IconEdit,
+  IconExternalLink,
+  IconFlame,
+  IconLock,
+  IconMail,
+  IconMapPin,
+  IconMonitor,
+  IconMoon,
+  IconMusic,
+  IconPalette,
+  IconQrCode,
+  IconSun,
+  IconUsers,
+  IconX,
+  IconZap,
+} from '../components/Icons'
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: '🖥️ System' },
-  { value: 'light', label: '☀️ Light' },
-  { value: 'dark', label: '🌙 Dark' },
+const THEME_OPTIONS: { value: ThemePreference; label: string; icon: React.ReactNode }[] = [
+  { value: 'system', label: 'System', icon: <IconMonitor size={15} /> },
+  { value: 'light', label: 'Light', icon: <IconSun size={15} /> },
+  { value: 'dark', label: 'Dark', icon: <IconMoon size={15} /> },
 ]
 
 function AppearanceCard() {
@@ -39,7 +59,9 @@ function AppearanceCard() {
 
   return (
     <div className="card" style={{ padding: '1.5rem' }}>
-      <h2 style={{ marginTop: 0 }}>🎨 Appearance</h2>
+      <h2 style={{ marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+        <IconPalette size={18} /> Appearance
+      </h2>
       <p className="tune-meta" style={{ marginTop: 0 }}>
         Choose a colour theme. “System” follows your device setting.
       </p>
@@ -53,6 +75,7 @@ function AppearanceCard() {
             className={`theme-option ${pref === opt.value ? 'active' : ''}`}
             onClick={() => setThemePreference(opt.value)}
           >
+            {opt.icon}
             {opt.label}
           </button>
         ))}
@@ -79,7 +102,7 @@ function OfflinePreloadCard() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span>⚡</span>
+            <IconZap size={17} style={{ color: 'var(--accent)' }} />
             <span>Make Available Offline</span>
           </h3>
           <p className="tune-meta" style={{ margin: '0.35rem 0 0 0' }}>
@@ -88,7 +111,7 @@ function OfflinePreloadCard() {
         </div>
 
         <button onClick={handlePreload} disabled={loading} style={{ whiteSpace: 'nowrap' }}>
-          {loading ? 'Preloading...' : '📥 Preload Offline Data'}
+          {loading ? 'Preloading...' : <><IconDownload size={15} /> Preload Offline Data</>}
         </button>
       </div>
 
@@ -145,7 +168,9 @@ function ProfileVisibilityCard({ profile }: { profile: UserProfile }) {
 
   return (
     <div className="card" style={{ marginTop: '2rem', padding: '1.5rem' }}>
-      <h2 style={{ marginTop: 0 }}>🔒 Profile Visibility</h2>
+      <h2 style={{ marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+        <IconLock size={18} /> Profile Visibility
+      </h2>
       <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: saving ? 'wait' : 'pointer' }}>
         <input
           type="checkbox"
@@ -318,12 +343,12 @@ export function Profile() {
               className="secondary btn-sm"
               onClick={() => setShowQrModal(true)}
             >
-              📱 My Friend QR Code
+              <IconQrCode size={14} /> My Friend QR Code
             </button>
           )}
           {isPublished && (
-            <Link href={`/profile/${profileQuery.data!.username}`} prefetch={false} className="quiet-link">
-              View public profile ↗
+            <Link href={`/profile/${profileQuery.data!.username}`} prefetch={false} className="quiet-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              View public profile <IconExternalLink size={14} />
             </Link>
           )}
         </div>
@@ -333,14 +358,14 @@ export function Profile() {
         <h2 style={{ marginTop: 0 }}>Your Progress</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
           <div className="card" style={{ padding: '0.85rem 1rem', background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>
-              {stats ? `🔥 ${stats.currentStreakDays}` : '—'}
+            <div style={{ fontSize: '1.4rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              {stats ? <><IconFlame size={19} style={{ color: 'var(--accent)' }} /> {stats.currentStreakDays}</> : '—'}
             </div>
             <div className="tune-meta">Day streak</div>
           </div>
           <div className="card" style={{ padding: '0.85rem 1rem', background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>
-              {stats ? `🎻 ${stats.tunesPracticedToday}` : '—'}
+            <div style={{ fontSize: '1.4rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              {stats ? <><IconMusic size={19} style={{ color: 'var(--accent)' }} /> {stats.tunesPracticedToday}</> : '—'}
             </div>
             <div className="tune-meta">Tunes today</div>
           </div>
@@ -439,9 +464,9 @@ export function Profile() {
                   className="card badge-pill"
                   onClick={() => setSelectedBadge(b)}
                   title="Click to view explanation"
-                  style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', cursor: 'pointer' }}
+                  style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                 >
-                  {info.emoji} {info.label}
+                  <BadgeIcon icon={info.icon} size={15} style={{ color: 'var(--accent)' }} /> {info.label}
                 </span>
               )
             })}
@@ -464,11 +489,11 @@ export function Profile() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h2 style={{ margin: 0 }}>{displayName || profileQuery.data?.displayName}</h2>
-              {location && <p className="tune-meta" style={{ marginTop: '0.25rem' }}>📍 {location}</p>}
-              {instruments && <p className="tune-meta">🎻 {instruments}</p>}
+              {location && <p className="tune-meta" style={{ marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}><IconMapPin size={14} /> {location}</p>}
+              {instruments && <p className="tune-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><IconMusic size={14} /> {instruments}</p>}
             </div>
             <button className="secondary" onClick={() => setIsEditing(true)}>
-              ✏️ Edit Profile
+              <IconEdit size={15} /> Edit Profile
             </button>
           </div>
           {bio && <p style={{ whiteSpace: 'pre-wrap', marginTop: '1rem', marginBottom: 0 }}>{bio}</p>}
@@ -500,10 +525,14 @@ export function Profile() {
                 <p className="tune-meta" style={{ margin: '0.25rem 0 0' }}>Checking…</p>
               )}
               {usernameStatus === 'available' && (
-                <p className="tune-meta" style={{ margin: '0.25rem 0 0', color: 'var(--accent)' }}>✓ Available</p>
+                <p className="tune-meta" style={{ margin: '0.25rem 0 0', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <IconCheck size={14} /> Available
+                </p>
               )}
               {usernameStatus === 'taken' && (
-                <p className="error" style={{ margin: '0.25rem 0 0' }}>✗ That username is already taken.</p>
+                <p className="error" style={{ margin: '0.25rem 0 0', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <IconX size={14} /> That username is already taken.
+                </p>
               )}
               {usernameStatus === 'invalid' && (
                 <p className="error" style={{ margin: '0.25rem 0 0' }}>3-30 characters: lowercase letters, numbers, and hyphens only.</p>
@@ -581,7 +610,7 @@ export function Profile() {
       <div className="card" style={{ padding: '1.5rem', marginTop: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            👥 Friends {friendsQuery.data && `(${friendsQuery.data.length})`}
+            <IconUsers size={18} /> Friends {friendsQuery.data && `(${friendsQuery.data.length})`}
           </h2>
           <button
             type="button"
@@ -589,15 +618,15 @@ export function Profile() {
             onClick={() => setShowScannerModal(true)}
             title="Scan a friend QR code to add them"
           >
-            📷 Scan QR Code
+            <IconQrCode size={14} /> Scan QR Code
           </button>
         </div>
 
         {/* Pending Requests Sub-section */}
         {pendingRequestsQuery.data && pendingRequestsQuery.data.length > 0 && (
           <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'var(--accent-soft)', borderRadius: '8px', border: '1px solid var(--accent)' }}>
-            <h3 style={{ marginTop: 0, fontSize: '1.05rem', color: 'var(--accent)' }}>
-              📩 Pending Friend Requests ({pendingRequestsQuery.data.length})
+            <h3 style={{ marginTop: 0, fontSize: '1.05rem', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <IconMail size={16} /> Pending Friend Requests ({pendingRequestsQuery.data.length})
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {pendingRequestsQuery.data.map((req) => (
@@ -605,8 +634,8 @@ export function Profile() {
                   <div>
                     <strong>{req.requesterDisplayName}</strong>
                     {req.requesterUsername && (
-                      <Link href={`/profile/${req.requesterUsername}`} prefetch={false} className="quiet-link" style={{ marginLeft: '0.5rem', fontSize: '0.85rem' }}>
-                        @{req.requesterUsername} ↗
+                      <Link href={`/profile/${req.requesterUsername}`} prefetch={false} className="quiet-link" style={{ marginLeft: '0.5rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                        @{req.requesterUsername} <IconExternalLink size={12} />
                       </Link>
                     )}
                   </div>
@@ -616,14 +645,14 @@ export function Profile() {
                       onClick={() => acceptMutation.mutate(req.friendshipId)}
                       disabled={acceptMutation.isPending}
                     >
-                      ✓ Accept
+                      <IconCheck size={13} /> Accept
                     </button>
                     <button
                       className="secondary btn-sm"
                       onClick={() => declineMutation.mutate(req.friendshipId)}
                       disabled={declineMutation.isPending}
                     >
-                      ✕ Decline
+                      <IconX size={13} /> Decline
                     </button>
                   </div>
                 </div>
@@ -650,13 +679,13 @@ export function Profile() {
                     )}
                   </h4>
                   {friend.username && <div className="tune-meta" style={{ fontSize: '0.8rem' }}>@{friend.username}</div>}
-                  {friend.location && <div className="tune-meta" style={{ marginTop: '0.25rem', fontSize: '0.85rem' }}>📍 {friend.location}</div>}
-                  {friend.instruments && <div className="tune-meta" style={{ fontSize: '0.85rem' }}>🎻 {friend.instruments}</div>}
+                  {friend.location && <div className="tune-meta" style={{ marginTop: '0.25rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><IconMapPin size={13} /> {friend.location}</div>}
+                  {friend.instruments && <div className="tune-meta" style={{ fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><IconMusic size={13} /> {friend.instruments}</div>}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem' }}>
                   {friend.username ? (
-                    <Link href={`/profile/${friend.username}`} prefetch={false} className="quiet-link" style={{ fontSize: '0.85rem' }}>
-                      View Profile ↗
+                    <Link href={`/profile/${friend.username}`} prefetch={false} className="quiet-link" style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      View Profile <IconExternalLink size={12} />
                     </Link>
                   ) : (
                     <div />

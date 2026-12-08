@@ -17,18 +17,18 @@ export interface MetronomeSound {
 
 /** Beat/drum percussion sounds — listed first in the picker. */
 export const BEAT_SOUNDS: MetronomeSound[] = [
-  { key: 'p-42',  label: '🥁 Closed Hi-Hat',     instrument: 128, pitch: 42, duration: 0.05 },
-  { key: 'p-36',  label: '🥁 Bass Drum',          instrument: 128, pitch: 36, duration: 0.05 },
-  { key: 'p-37',  label: '🥁 Side Stick',         instrument: 128, pitch: 37, duration: 0.05 },
-  { key: 'p-38',  label: '🥁 Snare',              instrument: 128, pitch: 38, duration: 0.05 },
-  { key: 'p-39',  label: '🥁 Hand Clap',          instrument: 128, pitch: 39, duration: 0.05 },
-  { key: 'p-56',  label: '🐄 Cowbell',            instrument: 128, pitch: 56, duration: 0.05 },
-  { key: 'p-75',  label: '🪵 Claves',             instrument: 128, pitch: 75, duration: 0.05 },
-  { key: 'p-76',  label: '🪵 Hi Wood Block',      instrument: 128, pitch: 76, duration: 0.05 },
-  { key: 'p-77',  label: '🪵 Lo Wood Block',      instrument: 128, pitch: 77, duration: 0.05 },
-  { key: 'p-54',  label: '🔔 Tambourine',         instrument: 128, pitch: 54, duration: 0.05 },
-  { key: 'p-80',  label: '🔔 Mute Triangle',      instrument: 128, pitch: 80, duration: 0.05 },
-  { key: 'p-81',  label: '🔔 Open Triangle',      instrument: 128, pitch: 81, duration: 0.05 },
+  { key: 'p-42',  label: 'Closed Hi-Hat',        instrument: 128, pitch: 42, duration: 0.05 },
+  { key: 'p-36',  label: 'Bass Drum',            instrument: 128, pitch: 36, duration: 0.05 },
+  { key: 'p-37',  label: 'Side Stick',           instrument: 128, pitch: 37, duration: 0.05 },
+  { key: 'p-38',  label: 'Snare',                instrument: 128, pitch: 38, duration: 0.05 },
+  { key: 'p-39',  label: 'Hand Clap',            instrument: 128, pitch: 39, duration: 0.05 },
+  { key: 'p-56',  label: 'Cowbell',              instrument: 128, pitch: 56, duration: 0.05 },
+  { key: 'p-75',  label: 'Claves',               instrument: 128, pitch: 75, duration: 0.05 },
+  { key: 'p-76',  label: 'Hi Wood Block',        instrument: 128, pitch: 76, duration: 0.05 },
+  { key: 'p-77',  label: 'Lo Wood Block',        instrument: 128, pitch: 77, duration: 0.05 },
+  { key: 'p-54',  label: 'Tambourine',           instrument: 128, pitch: 54, duration: 0.05 },
+  { key: 'p-80',  label: 'Mute Triangle',        instrument: 128, pitch: 80, duration: 0.05 },
+  { key: 'p-81',  label: 'Open Triangle',        instrument: 128, pitch: 81, duration: 0.05 },
 ]
 
 /** Remaining GM percussion sounds. */
