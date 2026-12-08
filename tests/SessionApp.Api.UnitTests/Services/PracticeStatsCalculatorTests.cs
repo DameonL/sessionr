@@ -169,4 +169,42 @@ public class PracticeStatsCalculatorTests
         Assert.Equal(1, statsUtc.TunesPracticedToday);
         Assert.Equal("2026-08-21", statsUtc.PerDay.Last().Date);
     }
+
+    [Fact]
+    public void Calculate_ActiveStreakNotYetPracticedToday_AnchorsConsistencyWindowsOnYesterday()
+    {
+        // Practiced 8 consecutive days ending yesterday (days -1 through -8), nothing yet today.
+        var entries = Enumerable.Range(1, 8)
+            .Select(daysAgo => new PracticeLogItem(TuneA, UtcNow.AddDays(-daysAgo)))
+            .ToList();
+
+        var stats = PracticeStatsCalculator.Calculate(entries, UtcNow);
+
+        Assert.Equal(8, stats.CurrentStreakDays);
+        Assert.Equal(0, stats.TunesPracticedToday);
+        Assert.Equal(7, stats.LastWeek.PracticedDays);
+        Assert.Equal(7, stats.LastWeek.TotalDays);
+        Assert.Equal(8, stats.LastMonth.PracticedDays);
+        Assert.Equal(8, stats.LastYear.PracticedDays);
+
+        // Daily history chart still ends on today with 0 so today's bar is visible.
+        var todayDto = stats.PerDay.Last();
+        Assert.Equal(UtcNow.ToString("yyyy-MM-dd"), todayDto.Date);
+        Assert.Equal(0, todayDto.Count);
+    }
+
+    [Fact]
+    public void Calculate_NotPracticedToday_RollingWeekIncludesDayMinus7AndExcludesDayMinus8()
+    {
+        List<PracticeLogItem> entries =
+        [
+            new(TuneA, UtcNow.AddDays(-7)), // 7th day of [today-7 .. today-1] -> inside week
+            new(TuneA, UtcNow.AddDays(-8)), // 8th day -> outside week, inside month
+        ];
+
+        var stats = PracticeStatsCalculator.Calculate(entries, UtcNow);
+
+        Assert.Equal(1, stats.LastWeek.PracticedDays);
+        Assert.Equal(2, stats.LastMonth.PracticedDays);
+    }
 }
