@@ -23,7 +23,7 @@ import { currentUserId, showToast, useSignal } from '../state/appState'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { Spinner } from '../components/Spinner'
-import { IconBell, IconCalendar, IconCheck, IconClock, IconFlame, IconMusic, IconTrophy, IconUsers, IconZap } from '../components/Icons'
+import { IconBell, IconCalendar, IconCheck, IconClock, IconFlame, IconMusic, IconTrophy, IconUserCheck, IconUsers, IconZap } from '../components/Icons'
 
 export function Dashboard() {
   const userId = useSignal(currentUserId)
@@ -86,7 +86,7 @@ export function Dashboard() {
       case 'SessionRsvp': return <IconCalendar size={16} />
       case 'TuneLearned': return <IconMusic size={16} />
       case 'BadgeEarned': return <IconTrophy size={16} />
-      case 'NewFriend': return <IconUsers size={16} />
+      case 'NewFriend': return <IconUserCheck size={16} />
       default: return <IconBell size={16} />
     }
   }
@@ -253,7 +253,7 @@ export function Dashboard() {
                 style={{ padding: '0.25rem 0.65rem', fontSize: '0.8rem', textTransform: 'capitalize' }}
                 onClick={() => setFilter(f)}
               >
-                {f === 'all' ? 'All Activity' : f === 'groups' ? <><IconUsers size={13} /> Groups</> : <><IconUsers size={13} /> Friends</>}
+                {f === 'all' ? 'All Activity' : f === 'groups' ? <><IconUsers size={13} /> Groups</> : <><IconUserCheck size={13} /> Friends</>}
               </button>
             ))}
           </div>

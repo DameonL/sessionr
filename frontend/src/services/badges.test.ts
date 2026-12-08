@@ -14,15 +14,32 @@ describe('badges', () => {
     // Mirrors GamificationService.BadgeLabel in api/Shared/Services/GamificationService.cs.
     // A badge added there without a catalog entry here renders as a bare key with an award icon.
     expect(Object.keys(BADGE_CATALOG).sort()).toEqual([
+      'active-100',
       'active-20',
       'active-5',
+      'active-50',
+      'custom-setting',
+      'ear-first',
+      'first-friend',
+      'first-group',
       'first-practice',
+      'first-rsvp',
+      'first-set',
+      'first-setting',
+      'first-vote',
+      'friends-5',
       'interval-first',
       'interval-perfect',
       'interval-perfect-play',
       'interval-rounds-10',
       'interval-rounds-200',
       'interval-rounds-50',
+      'key-explorer',
+      'multi-rhythm',
+      'practice-250',
+      'practice-50',
+      'rust-buster',
+      'sets-10',
       'streak-100',
       'streak-30',
       'streak-365',
@@ -38,12 +55,10 @@ describe('badges', () => {
     expect(badge.description).toBe('')
   })
 
-  it('gives every streak badge the same icon', () => {
-    const streakIcons = Object.entries(BADGE_CATALOG)
-      .filter(([key]) => key.startsWith('streak-'))
-      .map(([, badge]) => badge.icon)
+  it('gives every catalog badge a distinct icon', () => {
+    const icons = Object.values(BADGE_CATALOG).map((b) => b.icon)
 
-    expect(new Set(streakIcons).size).toBe(1)
+    expect(new Set(icons).size).toBe(icons.length)
   })
 
   it('has a distinct label per badge', () => {

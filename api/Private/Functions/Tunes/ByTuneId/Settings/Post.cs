@@ -11,7 +11,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Tunes.ByTuneId.Settings;
 
-public class Post(AppDbContext db, TuneHeuristics heuristics, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, TuneHeuristics heuristics, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/tunes/{tuneId}/settings — add an alternate setting to the tune.</summary>
     [Function("CreateTuneSetting")]
@@ -49,6 +49,17 @@ public class Post(AppDbContext db, TuneHeuristics heuristics, ICloudflareCachePu
         db.TuneSettings.Add(setting);
         await db.SaveChangesAsync();
         await LibraryStatsSupport.MarkTunesChangedAsync(db);
+
+        var badgeService = gamification ?? new GamificationService(db);
+        var newBadges = await badgeService.CheckContributionBadgesAsync(callerUserId.Value);
+        foreach (var badgeKey in newBadges)
+        {
+            await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+        }
+        if (newBadges.Count > 0)
+        {
+            await purgeService.PurgeGamificationAsync(callerUserId.Value);
+        }
 
         var purgeResult = await purgeService.PurgeTuneAsync(tuneId);
 

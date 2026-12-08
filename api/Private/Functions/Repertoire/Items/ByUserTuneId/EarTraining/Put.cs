@@ -7,11 +7,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SessionApp.Api.Data;
 using SessionApp.Api.Models;
+using SessionApp.Api.Services;
 using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Repertoire.Items.ByUserTuneId.EarTraining;
 
-public class Put(AppDbContext db, ILogger<Put> logger)
+public class Put(AppDbContext db, ILogger<Put> logger, GamificationService? gamification = null)
 {
     /// <summary>PUT /api/repertoire/items/{userTuneId}/ear-training — upsert resumable progress.</summary>
     [Function("SaveEarTrainingProgress")]
@@ -54,6 +55,16 @@ public class Put(AppDbContext db, ILogger<Put> logger)
         progress.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
+
+        if (body.Completed)
+        {
+            var badgeService = gamification ?? new GamificationService(db);
+            var newBadges = await badgeService.CheckEarTrainingBadgesAsync(callerUserId.Value);
+            foreach (var badgeKey in newBadges)
+            {
+                await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+            }
+        }
 
         logger.LogInformation(
             "Ear training progress for user tune {UserTuneId}: phrase {PhraseIndex}, completed {Completed}",

@@ -67,5 +67,7 @@ public enum PointsReason
     StreakMilestone,
     /// <summary>A finished interval-training round. Rounds past the daily cap are still written, at 0
     /// points, so a retry of any round is recognised (see GamificationService.RecordIntervalRoundAsync).</summary>
-    IntervalRound
+    IntervalRound,
+    /// <summary>Bonus points awarded for major non-streak badge milestones (repertoire, practice volume, sets, friends).</summary>
+    BadgeMilestone
 }

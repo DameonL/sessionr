@@ -11,7 +11,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Groups.ByGroupId.Members.ByTargetUserId.Approve;
 
-public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/groups/{groupId}/members/{targetUserId}/approve — approve a pending join request.</summary>
     [Function("ApproveGroupJoinRequest")]
@@ -46,6 +46,13 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
         });
 
         await db.SaveChangesAsync();
+        var badgeService = gamification ?? new GamificationService(db);
+        var newBadges = await badgeService.CheckGroupBadgesAsync(targetUserId);
+        foreach (var badgeKey in newBadges)
+        {
+            await GroupFeedSupport.RecordUserMilestoneAsync(db, targetUserId, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+        }
+        if (newBadges.Count > 0) await purgeService.PurgeGamificationAsync(targetUserId);
         await purgeService.PurgeGroupAsync(groupId);
         return new OkObjectResult(new { Message = "Join request approved." });
     }

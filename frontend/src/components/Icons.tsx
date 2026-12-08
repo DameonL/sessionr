@@ -493,15 +493,214 @@ export const IconAward = createIcon(
   </>
 )
 
-export type BadgeIconKey = 'sprout' | 'flame' | 'music' | 'headphones' | 'target' | 'award'
+export const IconUserCheck = createIcon(
+  <>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+    <circle cx="8.5" cy="7" r="4" />
+    <polyline points="17 11 19 13 23 9" />
+  </>
+)
+
+export const IconCrown = createIcon(
+  <>
+    <path d="M3 18h18" />
+    <path d="m4 15 2-9 6 4 6-4 2 9H4Z" />
+  </>
+)
+
+export const IconMedal = createIcon(
+  <>
+    <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+    <path d="M11 12 5.12 2.2" />
+    <path d="m13 12 5.88-9.8" />
+    <circle cx="12" cy="17" r="5" />
+  </>
+)
+
+export const IconCalendarCheck = createIcon(
+  <>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4" />
+    <path d="M8 2v4" />
+    <path d="M3 10h18" />
+    <path d="m9 16 2 2 4-4" />
+  </>
+)
+
+export const IconWaveform = createIcon(
+  <>
+    <path d="M2 12h2" />
+    <path d="M6 8v8" />
+    <path d="M10 5v14" />
+    <path d="M14 8v8" />
+    <path d="M18 10v4" />
+    <path d="M22 12h-2" />
+  </>
+)
+
+export const IconLayers = createIcon(
+  <>
+    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+    <polyline points="2 12 12 17 22 12" />
+    <polyline points="2 17 12 22 22 17" />
+  </>
+)
+
+export const IconLibrary = createIcon(
+  <>
+    <path d="m16 6 4 14" />
+    <path d="M12 6v14" />
+    <path d="M8 8v12" />
+    <path d="M4 4v16" />
+  </>
+)
+
+export const IconCompass = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+  </>
+)
+
+export const IconKeyRound = createIcon(
+  <>
+    <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" />
+    <circle cx="16.5" cy="7.5" r=".8" fill="currentColor" />
+  </>
+)
+
+export const IconFeather = createIcon(
+  <>
+    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+    <line x1="16" y1="8" x2="2" y2="22" />
+    <line x1="17.5" y1="15" x2="9" y2="15" />
+  </>
+)
+
+export const IconRepeat2 = createIcon(
+  <>
+    <path d="m2 9 3-3 3 3" />
+    <path d="M13 18H7a2 2 0 0 1-2-2V6" />
+    <path d="m22 15-3 3-3-3" />
+    <path d="M11 6h6a2 2 0 0 1 2 2v10" />
+  </>
+)
+
+export const IconStar = createIcon(
+  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+)
+
+export const IconRefreshCw = createIcon(
+  <>
+    <path d="M21 2v6h-6" />
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+    <path d="M3 22v-6h6" />
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+  </>
+)
+
+export const IconDisc = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="2.5" />
+  </>
+)
+
+export const IconHeartHandshake = createIcon(
+  <>
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    <path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66" />
+  </>
+)
+
+export const IconPenTool = createIcon(
+  <>
+    <path d="m12 19 7-7 3 3-7 7-3-3z" />
+    <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+    <path d="m2 2 7.586 7.586" />
+    <circle cx="11" cy="11" r="2" />
+  </>
+)
+
+export const IconThumbsUp = createIcon(
+  <>
+    <path d="M7 10v12" />
+    <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+  </>
+)
+
+export const IconEar = createIcon(
+  <>
+    <path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
+    <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
+  </>
+)
+
+export type BadgeIconKey =
+  | 'sprout'
+  | 'flame'
+  | 'calendar-check'
+  | 'medal'
+  | 'crown'
+  | 'music'
+  | 'book-open'
+  | 'layers'
+  | 'library'
+  | 'compass'
+  | 'key-round'
+  | 'feather'
+  | 'repeat-2'
+  | 'star'
+  | 'refresh-cw'
+  | 'list-music'
+  | 'disc'
+  | 'users'
+  | 'calendar'
+  | 'user-check'
+  | 'heart-handshake'
+  | 'pen-tool'
+  | 'thumbs-up'
+  | 'ear'
+  | 'headphones'
+  | 'target'
+  | 'mic'
+  | 'waveform'
+  | 'sparkles'
+  | 'trophy'
+  | 'award'
 
 export function BadgeIcon({ icon, size = 18, className, style }: { icon: BadgeIconKey; size?: number; className?: string; style?: React.CSSProperties }) {
   switch (icon) {
     case 'sprout': return <IconSprout size={size} className={className} style={style} />
     case 'flame': return <IconFlame size={size} className={className} style={style} />
+    case 'calendar-check': return <IconCalendarCheck size={size} className={className} style={style} />
+    case 'medal': return <IconMedal size={size} className={className} style={style} />
+    case 'crown': return <IconCrown size={size} className={className} style={style} />
     case 'music': return <IconMusic size={size} className={className} style={style} />
+    case 'book-open': return <IconBookOpen size={size} className={className} style={style} />
+    case 'layers': return <IconLayers size={size} className={className} style={style} />
+    case 'library': return <IconLibrary size={size} className={className} style={style} />
+    case 'compass': return <IconCompass size={size} className={className} style={style} />
+    case 'key-round': return <IconKeyRound size={size} className={className} style={style} />
+    case 'feather': return <IconFeather size={size} className={className} style={style} />
+    case 'repeat-2': return <IconRepeat2 size={size} className={className} style={style} />
+    case 'star': return <IconStar size={size} className={className} style={style} />
+    case 'refresh-cw': return <IconRefreshCw size={size} className={className} style={style} />
+    case 'list-music': return <IconListMusic size={size} className={className} style={style} />
+    case 'disc': return <IconDisc size={size} className={className} style={style} />
+    case 'users': return <IconUsers size={size} className={className} style={style} />
+    case 'calendar': return <IconCalendar size={size} className={className} style={style} />
+    case 'user-check': return <IconUserCheck size={size} className={className} style={style} />
+    case 'heart-handshake': return <IconHeartHandshake size={size} className={className} style={style} />
+    case 'pen-tool': return <IconPenTool size={size} className={className} style={style} />
+    case 'thumbs-up': return <IconThumbsUp size={size} className={className} style={style} />
+    case 'ear': return <IconEar size={size} className={className} style={style} />
     case 'headphones': return <IconHeadphones size={size} className={className} style={style} />
     case 'target': return <IconTarget size={size} className={className} style={style} />
+    case 'mic': return <IconMic size={size} className={className} style={style} />
+    case 'waveform': return <IconWaveform size={size} className={className} style={style} />
+    case 'sparkles': return <IconSparkles size={size} className={className} style={style} />
+    case 'trophy': return <IconTrophy size={size} className={className} style={style} />
     case 'award':
     default:
       return <IconAward size={size} className={className} style={style} />

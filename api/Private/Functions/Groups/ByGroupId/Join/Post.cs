@@ -11,7 +11,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Groups.ByGroupId.Join;
 
-public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/groups/{groupId}/join — join a public group or request to join a private group.</summary>
     [Function("JoinGroup")]
@@ -85,6 +85,16 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
             }
 
             await db.SaveChangesAsync();
+            if (initialStatus == GroupMembershipStatus.Active)
+            {
+                var badgeService = gamification ?? new GamificationService(db);
+                var newBadges = await badgeService.CheckGroupBadgesAsync(callerUserId.Value);
+                foreach (var badgeKey in newBadges)
+                {
+                    await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+                }
+                if (newBadges.Count > 0) await purgeService.PurgeGamificationAsync(callerUserId.Value);
+            }
             await purgeService.PurgeGroupAsync(groupId);
 
             return initialStatus == GroupMembershipStatus.Active
@@ -119,6 +129,13 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
             });
 
             await db.SaveChangesAsync();
+            var publicBadgeService = gamification ?? new GamificationService(db);
+            var publicNewBadges = await publicBadgeService.CheckGroupBadgesAsync(callerUserId.Value);
+            foreach (var badgeKey in publicNewBadges)
+            {
+                await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+            }
+            if (publicNewBadges.Count > 0) await purgeService.PurgeGamificationAsync(callerUserId.Value);
             await purgeService.PurgeGroupAsync(groupId);
             return new OkObjectResult(new { Status = "Active", Message = "Joined group successfully." });
         }

@@ -12,7 +12,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Groups.ByGroupId.Sessions.BySessionId.Rsvp;
 
-public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/groups/{groupId}/sessions/{sessionId}/rsvp — set or change the caller's RSVP.</summary>
     [Function("RsvpToGroupSession")]
@@ -61,6 +61,16 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
         rsvp.RespondedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
+        if (status == RsvpStatus.Going)
+        {
+            var badgeService = gamification ?? new GamificationService(db);
+            var newBadges = await badgeService.CheckRsvpBadgesAsync(callerUserId.Value);
+            foreach (var badgeKey in newBadges)
+            {
+                await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+            }
+            if (newBadges.Count > 0) await purgeService.PurgeGamificationAsync(callerUserId.Value);
+        }
         await purgeService.PurgeGroupDetailAsync(groupId);
 
         await GroupSessionSupport.PopulateAsync(db, session);

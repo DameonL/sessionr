@@ -44,6 +44,7 @@ public class Post(AppDbContext db, GamificationService gamification, ICloudflare
 
             var offsetMinutes = req.GetTimezoneOffsetMinutes();
             var now = DateTime.UtcNow;
+            var wasRusty = userTune.LastPracticed.HasValue && (now - userTune.LastPracticed.Value).TotalDays >= 30;
             userTune.LastPracticed = now;
 
             var localToday = now.AddMinutes(-offsetMinutes).Date;
@@ -77,7 +78,13 @@ public class Post(AppDbContext db, GamificationService gamification, ICloudflare
             user.StreakAnchorDate = localToday;
 
             var sourceId = $"{userTuneId}:{localToday:yyyy-MM-dd}";
-            var newBadges = await gamification.AwardPointsAsync(callerUserId.Value, PointsReason.PracticeLogged, sourceId, user, saveImmediately: false);
+            var newBadges = await gamification.AwardPointsAsync(
+                callerUserId.Value,
+                PointsReason.PracticeLogged,
+                sourceId,
+                user,
+                saveImmediately: false,
+                practiceContext: new PracticeContext(allTimestamps.Count, wasRusty));
 
             await db.SaveChangesAsync();
 

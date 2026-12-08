@@ -6,11 +6,12 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.EntityFrameworkCore;
 using SessionApp.Api.Data;
 using SessionApp.Api.Models;
+using SessionApp.Api.Services;
 using static SessionApp.Api.Functions.AzureDirectoryAuthorization;
 
 namespace SessionApp.Api.Functions.Friends.Accept.ByFriendshipId;
 
-public class Post(AppDbContext db)
+public class Post(AppDbContext db, GamificationService? gamification = null)
 {
     /// <summary>POST /api/friends/accept/{friendshipId} — accept an incoming friend request.</summary>
     [Function("AcceptFriendRequest")]
@@ -38,6 +39,16 @@ public class Post(AppDbContext db)
         friendship.Status = FriendshipStatus.Accepted;
         friendship.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+
+        var badgeService = gamification ?? new GamificationService(db);
+        foreach (var participantId in new[] { friendship.RequesterId, friendship.ReceiverId })
+        {
+            var newBadges = await badgeService.CheckFriendBadgesAsync(participantId);
+            foreach (var badgeKey in newBadges)
+            {
+                await GroupFeedSupport.RecordUserMilestoneAsync(db, participantId, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+            }
+        }
 
         return new OkObjectResult(new FriendshipStatusDto("Accepted", friendship.FriendshipId));
     }

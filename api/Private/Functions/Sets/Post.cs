@@ -13,7 +13,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Sets;
 
-public class Post(AppDbContext db, SetAnalyzer analyzer, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, SetAnalyzer analyzer, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/sets — create a set from an ordered list of repertoire tunes.</summary>
     [Function("CreateSet")]
@@ -37,6 +37,17 @@ public class Post(AppDbContext db, SetAnalyzer analyzer, ICloudflareCachePurgeSe
         db.Sets.Add(set);
         ApplyItems(db, set, body.Items);
         await db.SaveChangesAsync();
+
+        var badgeService = gamification ?? new GamificationService(db);
+        var newBadges = await badgeService.CheckSetBadgesAsync(callerUserId.Value);
+        foreach (var badgeKey in newBadges)
+        {
+            await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+        }
+        if (newBadges.Count > 0)
+        {
+            await purgeService.PurgeGamificationAsync(callerUserId.Value);
+        }
 
         // The set reads from the public API, whose 404 for an id that did not exist yet is cached
         // for as long as the set would have been.

@@ -11,7 +11,7 @@ using static SessionApp.Api.Functions.SessionGroupAuthorization;
 
 namespace SessionApp.Api.Functions.Tunes.Settings.BySettingId.Vote;
 
-public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
+public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService, GamificationService? gamification = null)
 {
     /// <summary>POST /api/tunes/settings/{settingId}/vote — cast an upvote or downvote on a setting.</summary>
     [Function("VoteTuneSetting")]
@@ -94,6 +94,20 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
         setting.VoteScore += val - previousValue;
 
         await db.SaveChangesAsync();
+
+        if (val != 0)
+        {
+            var badgeService = gamification ?? new GamificationService(db);
+            var newBadges = await badgeService.CheckVoteBadgesAsync(callerUserId.Value);
+            foreach (var badgeKey in newBadges)
+            {
+                await GroupFeedSupport.RecordUserMilestoneAsync(db, callerUserId.Value, GroupFeedEventType.BadgeEarned, new BadgeEarnedPayload(badgeKey, GamificationService.BadgeLabel(badgeKey)));
+            }
+            if (newBadges.Count > 0)
+            {
+                await purgeService.PurgeGamificationAsync(callerUserId.Value);
+            }
+        }
 
         var purgeResult = await purgeService.PurgeTuneAsync(setting.TuneId);
 
