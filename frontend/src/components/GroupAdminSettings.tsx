@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from '@/utils/routerCompat'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { GroupDetails, updateGroupInfo, replaceGroupSchedules, deleteGroup } from '../services/api'
+import { LocationFields, type LocationValue } from './LocationFields'
 import { GroupScheduleBuilder, ScheduleDraft, generateScheduleText } from './GroupScheduleBuilder'
 import { GroupUpdates } from './GroupUpdates'
 import { showToast } from '../state/appState'
@@ -24,7 +25,11 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
   // General Info State
   const [name, setName] = useState(details.name)
   const [description, setDescription] = useState(details.description ?? '')
-  const [city, setCity] = useState(details.city ?? '')
+  const [location, setLocation] = useState<LocationValue>({
+    countryCode: details.countryCode ?? '',
+    region: details.region ?? '',
+    city: details.city ?? '',
+  })
   const [isPrivate, setIsPrivate] = useState(details.isPrivate)
   const [timeZone, setTimeZone] = useState(details.timeZone || 'UTC')
   const [tzFilter, setTzFilter] = useState('')
@@ -76,7 +81,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
       await updateGroupInfo(details.groupId, {
         name: name.trim(),
         description: description.trim(),
-        city: city.trim() || undefined,
+        city: location.city.trim() || undefined,
+        countryCode: location.countryCode || undefined,
+        region: location.region.trim() || undefined,
         isPrivate,
         timeZone: timeZone.trim() || 'UTC',
       })
@@ -151,18 +158,9 @@ export function GroupAdminSettings({ details, userId, isOwner, onSaved }: GroupA
             />
           </div>
 
+          <LocationFields value={location} onChange={setLocation} disabled={infoSaving} />
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 600 }}>City / Location</label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Dublin, Ireland or Boston, MA"
-                style={{ width: '100%' }}
-                disabled={infoSaving}
-              />
-            </div>
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.25rem' }}>

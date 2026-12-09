@@ -2,6 +2,7 @@
 
 import Link from '@/utils/routerCompat'
 import { usePageMeta, SITE_ORIGIN } from '@/hooks/usePageMeta'
+import { ORGANIZATION_LD } from '@/seo/structuredData'
 import {
   IconArrowRight,
   IconHeadphones,
@@ -37,6 +38,7 @@ const LANDING_JSON_LD = [
       priceCurrency: 'USD',
     },
   },
+  ORGANIZATION_LD,
 ]
 
 /** Login-agnostic landing page: browse and play tunes, identify melodies, and find session groups without an account. */

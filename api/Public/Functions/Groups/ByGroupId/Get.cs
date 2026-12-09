@@ -40,7 +40,7 @@ public class Get(AppDbContext db)
         {
             return new OkObjectResult(new GroupDetailsDto(
                 group.GroupId, group.Name, null, group.City, true, null, viewerMembership?.Status.ToString(),
-                [], [], [], [], [], [], [], group.TimeZone ?? "UTC"));
+                [], [], [], [], [], [], [], group.TimeZone ?? "UTC", group.CountryCode, group.Region));
         }
 
         var isViewerAdmin = viewerIsActive && viewerMembership!.Role.IsAdminOrOwner();
@@ -192,7 +192,9 @@ public class Get(AppDbContext db)
             feed,
             updates,
             schedules,
-            group.TimeZone ?? "UTC"
+            group.TimeZone ?? "UTC",
+            group.CountryCode,
+            group.Region
         ));
     }
 }

@@ -38,6 +38,11 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
             return new BadRequestObjectResult($"Unknown TimeZone ID '{body.TimeZone}'. Use an IANA identifier like 'Europe/Dublin' or 'America/New_York'.");
         }
 
+        if (!GroupLocation.TryNormalizeCountryCode(body.CountryCode, out var countryCode))
+        {
+            return new BadRequestObjectResult("CountryCode must be a two-letter ISO 3166-1 code, like 'IE' or 'US'.");
+        }
+
         var group = await db.Groups.SingleOrDefaultAsync(g => g.GroupId == groupId);
         if (group is null)
         {
@@ -46,7 +51,9 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
 
         group.Name = body.Name.Trim();
         group.Description = string.IsNullOrWhiteSpace(body.Description) ? null : body.Description.Trim();
-        group.City = string.IsNullOrWhiteSpace(body.City) ? null : body.City.Trim();
+        group.City = GroupLocation.CleanPart(body.City);
+        group.CountryCode = countryCode;
+        group.Region = GroupLocation.CleanPart(body.Region);
         if (timeZone != null)
         {
             group.TimeZone = timeZone;
@@ -56,6 +63,6 @@ public class Post(AppDbContext db, ICloudflareCachePurgeService purgeService)
 
         await purgeService.PurgeGroupAsync(groupId);
 
-        return new OkObjectResult(new { group.GroupId, group.Name, group.Description, group.City, group.IsPrivate, group.TimeZone });
+        return new OkObjectResult(new { group.GroupId, group.Name, group.Description, group.City, group.CountryCode, group.Region, group.IsPrivate, group.TimeZone });
     }
 }

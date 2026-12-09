@@ -62,6 +62,7 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
         TuneType TuneType,
         string TuneTypeName,
         string Key,
+        string? KeySlug,
         int RepertoireCount,
         int Difficulty,
         DateTime CreatedAt,
@@ -94,7 +95,8 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
         string? sort,
         int page,
         int pageSize,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? keySlug = null)
     {
         await EnsureFreshAsync(ct);
         var snapshot = _snapshot;
@@ -108,6 +110,9 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
         var hasTypeFilter = Enum.TryParse<TuneType>(type?.Trim(), ignoreCase: true, out var tuneType);
         var hasSearch = trimmedSearch.Length > 0;
         var hasKey = trimmedKey.Length > 0;
+        // keySlug matches every spelling of a key ("Em", "Emin", "E minor"), unlike the exact `key`.
+        var trimmedKeySlug = keySlug?.Trim().ToLowerInvariant() ?? string.Empty;
+        var hasKeySlug = trimmedKeySlug.Length > 0;
 
         var source = (sort?.Trim().ToLowerInvariant()) switch
         {
@@ -118,7 +123,7 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
 
         var skip = (page - 1) * pageSize;
 
-        if (!hasSearch && !hasTypeFilter && !hasKey)
+        if (!hasSearch && !hasTypeFilter && !hasKey && !hasKeySlug)
         {
             var totalCount = source.Count;
             var items = new List<TuneDto>(Math.Min(pageSize, Math.Max(0, totalCount - skip)));
@@ -138,6 +143,7 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
             var entry = source[i];
             if (hasTypeFilter && entry.TuneType != tuneType) continue;
             if (hasKey && !string.Equals(entry.Key, trimmedKey, StringComparison.Ordinal)) continue;
+            if (hasKeySlug && !string.Equals(entry.KeySlug, trimmedKeySlug, StringComparison.Ordinal)) continue;
             if (hasSearch && !MatchesSearch(entry, trimmedSearch)) continue;
 
             if (matchCount >= skip && filteredItems.Count < pageSize)
@@ -148,6 +154,29 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
         }
 
         return new PagedResult<TuneDto>(filteredItems, matchCount, page, pageSize, (page * pageSize) < matchCount);
+    }
+
+    /// <summary>
+    /// Tune counts per hub type and per (type, key slug), for the type/key landing pages and the
+    /// sitemap. Types without a hub slug (Other) and keys without a slug are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<TuneHubFacet>> GetHubFacetsAsync(CancellationToken ct = default)
+    {
+        await EnsureFreshAsync(ct);
+        var facets = new List<TuneHubFacet>();
+        foreach (var byType in _snapshot.ByTitle.GroupBy(e => e.TuneType))
+        {
+            if (!TuneHubSlugs.TypeSlugs.TryGetValue(byType.Key, out var typeSlug)) continue;
+            var keys = byType
+                .Where(e => e.KeySlug is not null)
+                .GroupBy(e => e.KeySlug!)
+                .Select(g => new TuneHubKeyFacet(g.Key, g.Count()))
+                .OrderByDescending(k => k.Count)
+                .ThenBy(k => k.KeySlug, StringComparer.Ordinal)
+                .ToList();
+            facets.Add(new TuneHubFacet(byType.Key.ToString(), typeSlug, byType.Count(), keys));
+        }
+        return facets.OrderByDescending(f => f.Count).ToList();
     }
 
     private static bool MatchesSearch(IndexEntry entry, string search)
@@ -286,6 +315,7 @@ public class TuneLibraryIndex(IServiceScopeFactory scopeFactory)
                 t.TuneType,
                 t.TuneType.ToString(),
                 t.Key ?? string.Empty,
+                TuneHubSlugs.KeySlug(t.Key),
                 t.RepertoireCount ?? 0,
                 t.Difficulty ?? 0,
                 t.CreatedAt ?? DateTime.MinValue,

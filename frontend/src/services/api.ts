@@ -5,6 +5,7 @@
  * "/api/*" to the Public Functions app and everything else in "/api/*"
  * to the Private one (see next.config.ts).
  */
+import type { LocationCountry } from '../seo/locations'
 import { Signal, getBearerToken, showToast } from '../state/appState'
 import {
   cachePutResponse,
@@ -591,6 +592,23 @@ export interface PagedResult<T> {
   hasMore: boolean
 }
 
+export interface TuneHubFacet {
+  tuneType: string
+  typeSlug: string
+  count: number
+  keys: Array<{ keySlug: string; count: number }>
+}
+
+/** Tune counts per type and per type+key, for the /tunes/type landing pages. */
+export const getTuneHubs = () => apiFetchPublic<TuneHubFacet[]>('/tunes/hubs')
+
+/** One page of a type (and optionally key) landing page, most-played first. */
+export const browseTuneHub = (type: string, keySlug: string | null, page = 1, pageSize = 20) => {
+  const params = new URLSearchParams({ type, sort: 'popular', page: String(page), pageSize: String(pageSize) })
+  if (keySlug) params.set('keySlug', keySlug)
+  return apiFetchPublic<PagedResult<TuneSummary>>(`/tunes?${params}`)
+}
+
 export const searchTunes = (search: string, type?: string, sort?: string, page = 1, pageSize = 20, key?: string) => {
   const params = new URLSearchParams()
   if (search) params.set('search', search)
@@ -936,6 +954,8 @@ export interface GroupSummary {
   name: string
   description: string | null
   city: string | null
+  countryCode?: string | null
+  region?: string | null
   memberCount: number
   isMember: boolean
   isPrivate: boolean
@@ -988,6 +1008,8 @@ export interface GroupDetails {
   name: string
   description: string | null
   city: string | null
+  countryCode?: string | null
+  region?: string | null
   isPrivate: boolean
   inviteCode: string | null
   viewerStatus: 'Active' | 'Pending' | null
@@ -1015,6 +1037,18 @@ export const getGroups = (userId: string, search?: string, page = 1, pageSize = 
     : apiFetchPublic<PagedResult<GroupSummary>>(`/groups?${params}`)
 }
 
+/** Country → region → city tree of public groups, for the /sessions pages. */
+export const getGroupLocations = () => apiFetchPublic<LocationCountry[]>('/groups/locations')
+
+/** Public groups in one location; slugs as getGroupLocations returns them. */
+export const getGroupsByLocation = (query: { country: string; region?: string; city?: string; regionless?: boolean }) => {
+  const params = new URLSearchParams({ country: query.country })
+  if (query.region) params.set('region', query.region)
+  if (query.city) params.set('city', query.city)
+  if (query.regionless) params.set('regionless', 'true')
+  return apiFetchPublic<GroupSummary[]>(`/groups/by-location?${params}`)
+}
+
 export const getGroupDetails = (groupId: string, userId: string) =>
   userId ? apiFetch<GroupDetails>(`/groups/${groupId}`) : apiFetchPublic<GroupDetails>(`/groups/${groupId}`)
 
@@ -1022,6 +1056,8 @@ export interface CreateGroupParams {
   name: string
   description: string
   city?: string
+  countryCode?: string
+  region?: string
   isPrivate?: boolean
   timeZone?: string
   recurrencePattern?: RecurrencePattern
@@ -1051,7 +1087,15 @@ export const createGroup = (params: CreateGroupParams) =>
 
 export const updateGroupInfo = (
   groupId: string,
-  info: { name: string; description: string; city?: string; isPrivate: boolean; timeZone?: string },
+  info: {
+    name: string
+    description: string
+    city?: string
+    countryCode?: string
+    region?: string
+    isPrivate: boolean
+    timeZone?: string
+  },
 ) =>
   apiFetch<void>(`/groups/${groupId}/info`, {
     method: 'POST',
@@ -1478,6 +1522,8 @@ export interface ModeratorGroupData {
   name: string
   description: string
   city: string | null
+  countryCode?: string | null
+  region?: string | null
   isPrivate: boolean
   inviteCode: string | null
   isReviewed: boolean

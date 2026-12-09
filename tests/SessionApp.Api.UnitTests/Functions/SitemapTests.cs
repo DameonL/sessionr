@@ -7,8 +7,10 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SessionApp.Api.Data;
 using SessionApp.Api.Models;
+using SessionApp.Api.Services;
 using SessionApp.Api.TestSupport;
 using Xunit;
 using SitemapGet = publicapi::SessionApp.Api.Functions.Sitemap.Get;
@@ -29,13 +31,23 @@ public class SitemapTests
         return db;
     }
 
+    private static SitemapGet NewHandler(AppDbContext db)
+    {
+        // The tune index reads through its own scopes; point them at the same in-memory database.
+        var connection = (Microsoft.Data.Sqlite.SqliteConnection)db.Database.GetDbConnection();
+        var services = new ServiceCollection();
+        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connection));
+        var provider = services.BuildServiceProvider();
+        return new SitemapGet(db, new TuneLibraryIndex(provider.GetRequiredService<IServiceScopeFactory>()));
+    }
+
     private static HttpRequest CreateGetRequest() => new DefaultHttpContext().Request;
 
     [Fact]
     public async Task GetSitemapIndex_ReturnsValidSitemapIndexXml()
     {
         using var db = CreateInMemoryDb();
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
 
         var result = await handler.GetSitemapIndex(CreateGetRequest());
         var content = Assert.IsType<ContentResult>(result);
@@ -66,7 +78,7 @@ public class SitemapTests
         });
         await db.SaveChangesAsync();
 
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
         var result = await handler.GetTunesSitemap(CreateGetRequest());
         var content = Assert.IsType<ContentResult>(result);
         var doc = XDocument.Parse(content.Content!);
@@ -87,7 +99,7 @@ public class SitemapTests
         );
         await db.SaveChangesAsync();
 
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
         var result = await handler.GetGroupsSitemap(CreateGetRequest());
         var content = Assert.IsType<ContentResult>(result);
         var doc = XDocument.Parse(content.Content!);
@@ -116,7 +128,7 @@ public class SitemapTests
         );
         await db.SaveChangesAsync();
 
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
         var result = await handler.GetSetsSitemap(CreateGetRequest());
         var content = Assert.IsType<ContentResult>(result);
         var doc = XDocument.Parse(content.Content!);
@@ -134,7 +146,7 @@ public class SitemapTests
         db.LibraryStats.Add(new LibraryStats { TuneCount = 5001 });
         await db.SaveChangesAsync();
 
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
         var result = await handler.GetSitemapIndex(CreateGetRequest());
         var content = Assert.IsType<ContentResult>(result);
         var doc = XDocument.Parse(content.Content!);
@@ -162,7 +174,7 @@ public class SitemapTests
         }
         await db.SaveChangesAsync();
 
-        var handler = new SitemapGet(db);
+        var handler = NewHandler(db);
         var page1 = Assert.IsType<ContentResult>(await handler.GetTunesSitemap(TestRequest.Anonymous()));
         var page2Req = TestRequest.Anonymous(query: new System.Collections.Generic.Dictionary<string, string> { ["page"] = "2" });
         var page2 = Assert.IsType<ContentResult>(await handler.GetTunesSitemap(page2Req));
@@ -171,8 +183,60 @@ public class SitemapTests
         var doc1 = XDocument.Parse(page1.Content!);
         var doc2 = XDocument.Parse(page2.Content!);
 
-        Assert.Equal(5000, doc1.Descendants(ns + "url").Count());
+        // Page 1 also carries the type/key hub URLs; the 5,000 cap applies to tune pages.
+        Assert.Equal(5000, doc1.Descendants(ns + "loc").Count(l => !l.Value.Contains("/tunes/type/")));
         Assert.Single(doc2.Descendants(ns + "url"));
         Assert.Empty(doc2.Descendants(ns + "lastmod"));
+    }
+
+    [Fact]
+    public async Task GetTunesSitemap_FirstPageListsTypeHubsAndOnlyWellStockedKeyHubs()
+    {
+        using var db = CreateInMemoryDb();
+        for (var i = 0; i < SitemapGet.MinKeyHubTunes; i++)
+        {
+            // Mixed spellings of one key must pool into a single hub.
+            db.Tunes.Add(new Tune { Title = $"Reel {i}", TuneType = TuneType.Reel, Key = i % 2 == 0 ? "Em" : "Emin", MasterAbcText = "K:Em\nE|" });
+        }
+        db.Tunes.Add(new Tune { Title = "Lone Jig", TuneType = TuneType.Jig, Key = "D", MasterAbcText = "K:D\nD|" });
+        db.Tunes.Add(new Tune { Title = "Odd One", TuneType = TuneType.Other, Key = "D", MasterAbcText = "K:D\nD|" });
+        await db.SaveChangesAsync();
+
+        XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+        var handler = NewHandler(db);
+        var page1 = XDocument.Parse(Assert.IsType<ContentResult>(await handler.GetTunesSitemap(CreateGetRequest())).Content!)
+            .Descendants(ns + "loc").Select(x => x.Value).ToList();
+
+        Assert.Contains("https://sessionr.org/tunes/type/reels", page1);
+        Assert.Contains("https://sessionr.org/tunes/type/reels/e-minor", page1);
+        Assert.Contains("https://sessionr.org/tunes/type/jigs", page1);
+        Assert.DoesNotContain("https://sessionr.org/tunes/type/jigs/d-major", page1);
+        Assert.DoesNotContain(page1, loc => loc.Contains("/type/other"));
+
+        var req = new DefaultHttpContext().Request;
+        req.QueryString = new QueryString("?page=2");
+        var page2 = XDocument.Parse(Assert.IsType<ContentResult>(await handler.GetTunesSitemap(req)).Content!)
+            .Descendants(ns + "loc").Select(x => x.Value).ToList();
+        Assert.DoesNotContain(page2, loc => loc.Contains("/tunes/type/"));
+    }
+
+    [Fact]
+    public async Task GetGroupsSitemap_ListsLocationPagesForPublicGroupsOnly()
+    {
+        using var db = CreateInMemoryDb();
+        db.Groups.Add(new Group { Name = "Open", Description = "", CountryCode = "US", Region = "Oregon", City = "Portland" });
+        db.Groups.Add(new Group { Name = "Closed", Description = "", CountryCode = "FR", City = "Paris", IsPrivate = true });
+        db.Groups.Add(new Group { Name = "No Country", Description = "", City = "Somewhere" });
+        await db.SaveChangesAsync();
+
+        XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+        var locs = XDocument.Parse(Assert.IsType<ContentResult>(await NewHandler(db).GetGroupsSitemap(CreateGetRequest())).Content!)
+            .Descendants(ns + "loc").Select(x => x.Value).ToList();
+
+        Assert.Contains("https://sessionr.org/sessions", locs);
+        Assert.Contains("https://sessionr.org/sessions/us", locs);
+        Assert.Contains("https://sessionr.org/sessions/us/oregon", locs);
+        Assert.Contains("https://sessionr.org/sessions/us/oregon/portland", locs);
+        Assert.DoesNotContain(locs, l => l.Contains("/sessions/fr") || l.Contains("somewhere"));
     }
 }

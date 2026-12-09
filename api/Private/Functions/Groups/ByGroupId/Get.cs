@@ -188,7 +188,9 @@ public class Get(AppDbContext db)
             feed,
             updates,
             schedules,
-            group.TimeZone ?? "UTC"
+            group.TimeZone ?? "UTC",
+            group.CountryCode,
+            group.Region
         ));
     }
 }

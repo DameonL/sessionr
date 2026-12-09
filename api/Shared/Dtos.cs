@@ -122,6 +122,11 @@ public record TuneDto(Guid TuneId, string Title, string TuneType, string Key, in
 
 public record TuneSettingDto(Guid TuneSettingId, string Key, string AbcText, string SubmitterName, int VoteScore, int UserVoteValue, CloudflarePurgeResult? CloudflarePurgeResponse = null);
 
+/// <summary>One tune type's hub: its tune count and the keys it's played in (GET /api/tunes/hubs).</summary>
+public record TuneHubFacet(string TuneType, string TypeSlug, int Count, List<TuneHubKeyFacet> Keys);
+
+public record TuneHubKeyFacet(string KeySlug, int Count);
+
 public record TuneDetailsDto(Guid TuneId, string Title, string TuneType, string Key, List<string> Aliases, List<TuneSettingDto> Settings);
 
 public record CreateSettingRequest(string Key, string Abc, string SubmitterName);
@@ -249,7 +254,9 @@ public record GroupDto(
     int MemberCount,
     bool IsMember,
     bool IsPrivate,
-    bool IsPending);
+    bool IsPending,
+    string? CountryCode = null,
+    string? Region = null);
 
 public record GroupSummary(
     Guid GroupId,
@@ -266,6 +273,8 @@ public record CreateGroupRequest(
     string Name,
     string Description,
     string? City = null,
+    string? CountryCode = null,
+    string? Region = null,
     bool IsPrivate = false,
     string? TimeZone = "UTC",
     RecurrencePattern RecurrencePattern = RecurrencePattern.None,
@@ -319,7 +328,9 @@ public record UpdateGroupInfoRequest(
     string Description,
     string? City,
     bool IsPrivate,
-    string? TimeZone = "UTC");
+    string? TimeZone = "UTC",
+    string? CountryCode = null,
+    string? Region = null);
 
 public record ReplaceGroupSchedulesRequest(
     List<CreateGroupScheduleRequest> Schedules);
@@ -397,7 +408,9 @@ public record GroupDetailsDto(
     List<GroupFeedEventDto> Feed,
     List<GroupUpdateDto> Updates,
     List<GroupMeetingScheduleDto> Schedules,
-    string? TimeZone = "UTC");
+    string? TimeZone = "UTC",
+    string? CountryCode = null,
+    string? Region = null);
 
 public record PagedResult<T>(
     List<T> Items,

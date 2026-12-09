@@ -5,7 +5,9 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import Link from '@/utils/routerCompat'
 import { searchTunes, formatTuneType, TUNE_TYPES } from '../../services/api'
 import { useQueryFilters } from '../../hooks/useQueryFilters'
-import { usePageMeta, SITE_ORIGIN } from '../../hooks/usePageMeta'
+import { usePageMeta } from '../../hooks/usePageMeta'
+import { STATIC_PAGES } from '../../seo/staticPages'
+import { TYPE_HUBS, typeHubPath } from '../../seo/tuneHubs'
 import { TuneResultsList } from './TuneResultsList'
 import { IconFlame, IconMic, IconSearch, IconSparkles, IconX } from '../../components/Icons'
 
@@ -27,23 +29,14 @@ export function TuneSearchView() {
 
   const hasSearchQuery = submittedSearch.length > 0 || submittedType !== ''
 
+  const libraryMeta = STATIC_PAGES['/tunes'].meta
   usePageMeta({
+    ...libraryMeta,
     title: hasSearchQuery
       ? `Tune Search${submittedSearch ? `: ${submittedSearch}` : ''}${submittedType ? ` (${formatTuneType(submittedType)})` : ''}`
-      : 'Tune Library — Search Traditional Tunes',
-    description:
-      'Search traditional Irish, Scottish, and folk tunes by title, alternate name, or rhythm type, and play ABC sheet music right in your browser.',
-    canonicalPath: '/tunes',
+      : libraryMeta.title,
     robots: hasSearchQuery ? 'noindex, follow' : 'index, follow',
-    jsonLd: hasSearchQuery
-      ? null
-      : {
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: 'sessionr Tune Library',
-          url: `${SITE_ORIGIN}/tunes`,
-          description: 'Searchable library of traditional music tunes in ABC notation.',
-        },
+    jsonLd: hasSearchQuery ? null : libraryMeta.jsonLd,
   })
 
   const libraryQuery = useInfiniteQuery({
@@ -128,9 +121,10 @@ export function TuneSearchView() {
             </Link>
           </div>
           <div className="chip-group" style={{ justifyContent: 'center', marginTop: '1.25rem' }}>
-            {['Reel', 'Jig', 'SlipJig', 'Hornpipe', 'Polka', 'Waltz', 'Slide'].map((t) => (
-              <Link key={t} href={`/tunes?type=${t}`} className="chip" prefetch={false}>
-                {formatTuneType(t)}s
+            {/* Landing pages rather than ?type= searches: those are noindex, these are crawlable. */}
+            {TYPE_HUBS.map((hub) => (
+              <Link key={hub.slug} href={typeHubPath(hub)} className="chip" prefetch={false}>
+                {hub.label}
               </Link>
             ))}
           </div>

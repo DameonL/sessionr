@@ -6,9 +6,6 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <!-- Kept in sync at runtime by services/theme.ts; the value here is the
          dark --bg token, which is also the pre-script default. -->
     <meta name="theme-color" content="#0f1115" />
@@ -21,6 +18,16 @@
       content="Browse traditional tunes in ABC notation, identify tunes by microphone, build session sets, train your ear, and connect with local music sessions."
     />
     <meta name="robots" content="index, follow" />
+    <script>
+      // The Azure SWA default hostname serves the same pages as sessionr.org; keep it out of
+      // search indexes. Mirrors isIndexableHost() in src/seo/site.ts, which takes over at runtime.
+      (function () {
+        var h = location.hostname;
+        if (h !== 'sessionr.org' && h !== 'localhost' && h !== '127.0.0.1') {
+          document.querySelector('meta[name="robots"]').setAttribute('content', 'noindex, nofollow');
+        }
+      })();
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="sessionr" />
     <meta property="og:title" content="sessionr — Traditional Music Repertoire, Tune Library &amp; Practice Room" />

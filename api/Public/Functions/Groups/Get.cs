@@ -78,7 +78,9 @@ public class Get(AppDbContext db)
                 activeCount,
                 isMember,
                 g.IsPrivate,
-                isPending);
+                isPending,
+                g.CountryCode,
+                g.Region);
         }).ToList();
 
         var hasMore = (page * pageSize) < totalCount;

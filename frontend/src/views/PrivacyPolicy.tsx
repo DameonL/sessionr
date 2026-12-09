@@ -2,17 +2,13 @@
 
 import Link from '@/utils/routerCompat'
 import { usePageMeta } from '../hooks/usePageMeta'
+import { STATIC_PAGES } from '../seo/staticPages'
 
 const EFFECTIVE_DATE = 'December 3, 2026'
 
 /** Public Privacy Policy page: /privacy */
 export function PrivacyPolicy() {
-  usePageMeta({
-    title: 'Privacy Policy',
-    description:
-      'Privacy Policy for sessionr (sessionr.org): what account data is stored, how microphone and camera access stay on your device, offline PWA storage, and how to contact us.',
-    canonicalPath: '/privacy',
-  })
+  usePageMeta(STATIC_PAGES['/privacy'].meta)
 
   return (
     <section>

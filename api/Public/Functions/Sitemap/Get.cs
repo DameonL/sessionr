@@ -9,14 +9,22 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.EntityFrameworkCore;
 using SessionApp.Api.Data;
+using SessionApp.Api.Services;
 
 namespace SessionApp.Api.Functions.Sitemap;
 
-public class Get(AppDbContext db)
+public class Get(AppDbContext db, TuneLibraryIndex libraryIndex)
 {
     private const string SiteOrigin = "https://sessionr.org";
     private const string SitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private const int MaxUrlsPerSitemap = 5000;
+
+    /// <summary>
+    /// A type+key landing page is listed only with at least this many tunes, so thin pages stay out
+    /// of the index. Keep in step with MIN_INDEXABLE_KEY_HUB_TUNES in frontend/src/seo/tuneHubs.ts,
+    /// which noindexes the same pages.
+    /// </summary>
+    public const int MinKeyHubTunes = 10;
     private const string SitemapCacheControl = "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400";
 
     /// <summary>GET /api/sitemap.xml — sitemap index pointing to static, tune, group, and set sitemaps.</summary>
@@ -46,7 +54,11 @@ public class Get(AppDbContext db)
         return XmlResult(sb.ToString());
     }
 
-    /// <summary>GET /api/sitemap-tunes.xml — all public tunes.</summary>
+    /// <summary>
+    /// GET /api/sitemap-tunes.xml — all public tunes. Page 1 also lists the tune-type and type+key
+    /// landing pages; they live here rather than in a sitemap file of their own because the
+    /// Cloudflare Worker only proxies a fixed list of sitemap paths.
+    /// </summary>
     [Function("GetTunesSitemap")]
     public async Task<IActionResult> GetTunesSitemap(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "sitemap-tunes.xml")] HttpRequest req)
@@ -77,10 +89,19 @@ public class Get(AppDbContext db)
             return ($"{SiteOrigin}/tunes/{t.TuneId}", lastMod, "weekly", "0.7");
         });
 
+        if (page == 1)
+        {
+            var hubs = await GetTuneHubEntriesAsync(req.HttpContext.RequestAborted);
+            entries = hubs.Concat(entries);
+        }
+
         return XmlResult(BuildUrlSet(entries));
     }
 
-    /// <summary>GET /api/sitemap-groups.xml — all public (non-private) session groups.</summary>
+    /// <summary>
+    /// GET /api/sitemap-groups.xml — all public (non-private) session groups, plus the /sessions
+    /// location pages (country, region, city) built from them.
+    /// </summary>
     [Function("GetGroupsSitemap")]
     public async Task<IActionResult> GetGroupsSitemap(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "sitemap-groups.xml")] HttpRequest req)
@@ -107,6 +128,18 @@ public class Get(AppDbContext db)
                 var lastMod = g.ReviewedAt ?? (g.CreatedAt is { } created && created > DateTime.MinValue ? created : (DateTime?)null);
                 return ($"{SiteOrigin}/group/{g.GroupId}", lastMod, "weekly", "0.7");
             });
+
+        // Whole entities: the location fields postdate most documents (see GroupLocation).
+        var publicGroups = await db.Groups.AsNoTracking().Where(g => !g.IsPrivate).ToListAsync();
+        var locationEntries = GroupLocation.HubPaths(GroupLocation.BuildTree(publicGroups))
+            .Select(path => ($"{SiteOrigin}{path}", (DateTime?)null, "weekly", "0.6"))
+            .ToList();
+        if (locationEntries.Count > 0)
+        {
+            entries = new[] { ($"{SiteOrigin}/sessions", (DateTime?)null, "weekly", "0.7") }
+                .Concat(locationEntries)
+                .Concat(entries);
+        }
 
         return XmlResult(BuildUrlSet(entries));
     }
@@ -158,6 +191,22 @@ public class Get(AppDbContext db)
             .Select(s => ($"{SiteOrigin}/set/{s.SetId}", (DateTime?)null, "monthly", "0.5"));
 
         return XmlResult(BuildUrlSet(entries));
+    }
+
+    private async Task<List<(string Loc, DateTime? LastMod, string ChangeFreq, string Priority)>> GetTuneHubEntriesAsync(
+        System.Threading.CancellationToken ct)
+    {
+        var entries = new List<(string, DateTime?, string, string)>();
+        foreach (var facet in await libraryIndex.GetHubFacetsAsync(ct))
+        {
+            if (facet.Count == 0) continue;
+            entries.Add(($"{SiteOrigin}/tunes/type/{facet.TypeSlug}", null, "daily", "0.8"));
+            foreach (var key in facet.Keys.Where(k => k.Count >= MinKeyHubTunes))
+            {
+                entries.Add(($"{SiteOrigin}/tunes/type/{facet.TypeSlug}/{key.KeySlug}", null, "weekly", "0.7"));
+            }
+        }
+        return entries;
     }
 
     private async Task<int> GetTuneCountAsync()

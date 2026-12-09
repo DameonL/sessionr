@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import Link, { useSearchParams } from '@/utils/routerCompat'
 import { searchTunes } from '../../services/api'
 import { usePageMeta, SITE_ORIGIN } from '../../hooks/usePageMeta'
+import { STATIC_PAGES } from '../../seo/staticPages'
 import { TuneResultsList } from './TuneResultsList'
 
 /** Browse the whole tune library, ordered by popularity or recency. */
@@ -15,22 +16,13 @@ export function TuneBrowseView({ sort }: { sort: 'popular' | 'newest' }) {
   const basePath = sort === 'popular' ? '/tunes/popular' : '/tunes/newest'
   const canonicalPath = startPage > 1 ? `${basePath}?page=${startPage}` : basePath
 
+  const baseMeta = STATIC_PAGES[basePath].meta
+  const title = `${baseMeta.title}${startPage > 1 ? ` (Page ${startPage})` : ''}`
   usePageMeta({
-    title:
-      sort === 'popular'
-        ? `Most Popular Session Tunes${startPage > 1 ? ` (Page ${startPage})` : ''}`
-        : `Newest Traditional Tunes${startPage > 1 ? ` (Page ${startPage})` : ''}`,
-    description:
-      sort === 'popular'
-        ? 'Explore the most popular traditional Irish, Scottish, and folk tunes played in sessions, complete with ABC sheet music and audio playback.'
-        : 'Browse the newest traditional tunes added to the sessionr ABC notation library.',
+    ...baseMeta,
+    title,
     canonicalPath,
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: sort === 'popular' ? 'Most Popular Session Tunes' : 'Newest Traditional Tunes',
-      url: `${SITE_ORIGIN}${canonicalPath}`,
-    },
+    jsonLd: { ...baseMeta.jsonLd, name: title, url: `${SITE_ORIGIN}${canonicalPath}` },
   })
 
   const libraryQuery = useInfiniteQuery({

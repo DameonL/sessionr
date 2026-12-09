@@ -16,7 +16,8 @@ import {
 } from '../../../services/api'
 import { titleSortKey } from '../../../services/titleSort'
 import { currentUserId, useAuthStatus, useSignal } from '../../../state/appState'
-import { usePageMeta, SITE_ORIGIN } from '../../../hooks/usePageMeta'
+import { usePageMeta } from '../../../hooks/usePageMeta'
+import { STATIC_PAGES } from '../../../seo/staticPages'
 import { useQueryFilters } from '../../../hooks/useQueryFilters'
 import { InfiniteScrollSentinel } from '../../../components/InfiniteScrollSentinel'
 import { Spinner } from '../../../components/Spinner'
@@ -60,20 +61,7 @@ export default function FretboardPage() {
   const source: PickerSource =
     userId && urlSource !== 'library' ? 'repertoire' : 'library'
 
-  usePageMeta({
-    title: 'Fretboard & Hand-Position Mapper',
-    description:
-      'Map traditional tunes onto fiddle, mandolin, tenor banjo, Irish bouzouki, or guitar fretboards and discover where hand shifts beat high-note reaches.',
-    canonicalPath: '/practice/fretboard',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'sessionr Fretboard Mapper',
-      url: `${SITE_ORIGIN}/practice/fretboard`,
-      applicationCategory: 'MusicApplication',
-      operatingSystem: 'Any',
-    },
-  })
+  usePageMeta(STATIC_PAGES['/practice/fretboard'].meta)
 
   if (status === 'pending' && !!userId) {
     return <div className="spinner-row"><Spinner /></div>

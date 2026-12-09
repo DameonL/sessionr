@@ -1,25 +1,17 @@
 import { useEffect } from 'react'
 
-export const SITE_ORIGIN = 'https://sessionr.org'
-export const DEFAULT_TITLE = 'sessionr — Traditional Music Repertoire, Tune Library & Practice Room'
-export const DEFAULT_DESCRIPTION =
-  'Browse traditional tunes in ABC notation, identify tunes by microphone, build session sets, train your ear, and connect with local music sessions.'
-export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.png`
+import {
+  SITE_ORIGIN,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  absoluteUrl,
+  buildFullTitle,
+  isIndexableHost,
+  type PageMetaOptions,
+} from '../seo/site'
 
-export interface PageMetaOptions {
-  /** Page title; `" · sessionr"` is appended unless `rawTitle` is true. */
-  title?: string
-  rawTitle?: boolean
-  description?: string
-  /** Path starting with `/` (and optional canonical query string). Omitted when `noindex`. */
-  canonicalPath?: string
-  /** Defaults to `'index, follow'`. */
-  robots?: string
-  ogType?: string
-  ogImage?: string
-  /** Optional Schema.org JSON-LD payload(s). */
-  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null
-}
+export { SITE_ORIGIN, DEFAULT_TITLE, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE } from '../seo/site'
+export type { PageMetaOptions } from '../seo/site'
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
@@ -60,27 +52,17 @@ function upsertJsonLd(jsonString: string | null): void {
   }
 }
 
-function buildFullTitle(title?: string, rawTitle?: boolean): string {
-  if (!title) return DEFAULT_TITLE
-  if (rawTitle || title.endsWith('· sessionr') || title === 'sessionr') return title
-  return `${title} · sessionr`
-}
-
-function normalizeCanonicalUrl(canonicalPath?: string): string | null {
-  if (!canonicalPath) return null
-  const path = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`
-  return `${SITE_ORIGIN}${path}`
-}
-
 export function applyPageMeta(options: PageMetaOptions, jsonLdOverride?: string | null): void {
   if (typeof document === 'undefined') return
 
   const fullTitle = buildFullTitle(options.title, options.rawTitle)
   const description = options.description ?? DEFAULT_DESCRIPTION
-  const robots = options.robots ?? 'index, follow'
+  const robots = isIndexableHost(window.location.hostname)
+    ? (options.robots ?? 'index, follow')
+    : 'noindex, nofollow'
   const isNoIndex = robots.toLowerCase().includes('noindex')
-  const canonicalUrl = isNoIndex ? null : normalizeCanonicalUrl(options.canonicalPath)
-  const ogUrl = normalizeCanonicalUrl(options.canonicalPath) ?? SITE_ORIGIN
+  const canonicalUrl = isNoIndex ? null : absoluteUrl(options.canonicalPath)
+  const ogUrl = absoluteUrl(options.canonicalPath) ?? SITE_ORIGIN
   const ogType = options.ogType ?? 'website'
   const ogImage = options.ogImage ?? DEFAULT_OG_IMAGE
 

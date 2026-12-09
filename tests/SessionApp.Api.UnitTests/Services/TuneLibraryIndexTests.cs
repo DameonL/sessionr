@@ -213,4 +213,40 @@ public class TuneLibraryIndexTests : IDisposable
         Assert.Single(healthy.Items);
         Assert.Equal("Cooley's", healthy.Items[0].Title);
     }
+
+    [Fact]
+    public async Task SearchAsync_KeySlugMatchesEverySpellingOfAKey()
+    {
+        AddTune("Minor One", key: "Em");
+        AddTune("Minor Two", key: "Emin");
+        AddTune("Dorian", key: "Edor");
+        AddTune("Jig In E Minor", type: TuneType.Jig, key: "Em");
+
+        var result = await NewIndex().SearchAsync(null, "Reel", null, null, 1, 20, keySlug: "e-minor");
+
+        Assert.Equal(["Minor One", "Minor Two"], result.Items.Select(t => t.Title).OrderBy(t => t).ToArray());
+        Assert.Equal(2, result.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetHubFacetsAsync_CountsTypesAndKeys_SkippingOtherAndUnsluggableKeys()
+    {
+        AddTune("R1", key: "D");
+        AddTune("R2", key: "Dmaj");
+        AddTune("R3", key: "Ador");
+        AddTune("R4", key: "HP");
+        AddTune("J1", type: TuneType.Jig, key: "G");
+        AddTune("O1", type: TuneType.Other, key: "D");
+
+        var facets = await NewIndex().GetHubFacetsAsync();
+
+        Assert.Equal(["Reel", "Jig"], facets.Select(f => f.TuneType).ToArray());
+        var reels = facets[0];
+        Assert.Equal("reels", reels.TypeSlug);
+        Assert.Equal(4, reels.Count);
+        Assert.Equal(
+            [("d-major", 2), ("a-dorian", 1)],
+            reels.Keys.Select(k => (k.KeySlug, k.Count)).ToArray());
+        Assert.Equal("slip-jigs", TuneHubSlugs.TypeSlugs[TuneType.SlipJig]);
+    }
 }

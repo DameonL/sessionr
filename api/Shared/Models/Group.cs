@@ -7,6 +7,10 @@ public class Group
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string? City { get; set; }
+    /// <summary>ISO 3166-1 alpha-2, upper case. With <see cref="City"/>, places the group on the /sessions location pages.</summary>
+    public string? CountryCode { get; set; }
+    /// <summary>State, province, county or nation within the country; optional.</summary>
+    public string? Region { get; set; }
     public bool IsPrivate { get; set; }
     public string? InviteCode { get; set; }
     public string? TimeZone { get; set; } = "UTC";

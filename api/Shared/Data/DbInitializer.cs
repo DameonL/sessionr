@@ -170,6 +170,7 @@ public static class DbInitializer
         {
             db.Tunes.Select(t => new { t.RepertoireCount, t.CreatedAt, t.Difficulty }).Take(1).ToList();
             db.TuneSettings.Select(s => s.TheSessionSettingId).Take(1).ToList();
+            db.Groups.Select(g => new { g.CountryCode, g.Region }).Take(1).ToList();
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {

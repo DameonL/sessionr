@@ -64,7 +64,9 @@ public class Get(AppDbContext db)
                 g.ReviewedAt,
                 g.ReviewedBy,
                 g.CreatedAt,
-                memberCountsByGroup.TryGetValue(g.GroupId, out var c) ? c : 0))
+                memberCountsByGroup.TryGetValue(g.GroupId, out var c) ? c : 0,
+                g.CountryCode,
+                g.Region))
             .ToList();
 
         var hasMore = (page * pageSize) < totalCount;

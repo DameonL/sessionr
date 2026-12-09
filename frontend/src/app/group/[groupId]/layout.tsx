@@ -4,10 +4,12 @@ import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from '@/utils/routerCompat'
 import { useRouter, useSearchParams, usePathname, useParams } from '@/utils/routerCompat'
-import { getGroupDetails, joinGroup, leaveGroup } from '../../../services/api'
+import { getGroupDetails, getGroupSessions, joinGroup, leaveGroup, parseServerDate } from '../../../services/api'
 import { currentUserId, currentUserProfile, useAuthStatus, useSignal } from '../../../state/appState'
 import { GroupDetailProvider } from '../../../views/group/groupDetailContext'
-import { usePageMeta, SITE_ORIGIN } from '../../../hooks/usePageMeta'
+import { usePageMeta } from '../../../hooks/usePageMeta'
+import { groupJsonLd } from '../../../seo/structuredData'
+import { GroupLocationLabel } from '../../../components/GroupLocationLabel'
 import { QRCodeModal } from '../../../components/QRCodeModal'
 import { Spinner } from '../../../components/Spinner'
 import { TabNav, type Tab } from '../../../components/TabNav'
@@ -18,7 +20,6 @@ import {
   IconClock,
   IconListMusic,
   IconLock,
-  IconMapPin,
   IconMusic,
   IconQrCode,
   IconSettings,
@@ -60,6 +61,13 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
   })
 
   const detailsForMeta = groupQuery.data
+  // Same key as GroupOverviewPanel, so this shares its cache entry rather than refetching.
+  // Feeds the Event structured data for upcoming sessions of public groups.
+  const sessionsQuery = useQuery({
+    queryKey: ['group-sessions', groupId, userId],
+    queryFn: () => getGroupSessions(groupId, userId),
+    enabled: !!groupId && !!detailsForMeta && !detailsForMeta.isPrivate,
+  })
   const isPrivateMeta = detailsForMeta?.isPrivate ?? false
   usePageMeta(
     groupQuery.isError
@@ -77,22 +85,19 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
             }
           : {
               title: detailsForMeta.city
-                ? `${detailsForMeta.name} (${detailsForMeta.city})`
+                ? `${detailsForMeta.name} (${[detailsForMeta.city, detailsForMeta.region].filter(Boolean).join(', ')})`
                 : detailsForMeta.name,
               description:
                 detailsForMeta.description?.slice(0, 155) ||
                 `View session calendar, master tune list, and set lists for ${detailsForMeta.name}.`,
               canonicalPath: `/group/${detailsForMeta.groupId}`,
-              jsonLd: {
-                '@context': 'https://schema.org',
-                '@type': 'MusicGroup',
-                name: detailsForMeta.name,
-                ...(detailsForMeta.description ? { description: detailsForMeta.description } : {}),
-                ...(detailsForMeta.city
-                  ? { location: { '@type': 'Place', name: detailsForMeta.city } }
-                  : {}),
-                url: `${SITE_ORIGIN}/group/${detailsForMeta.groupId}`,
-              },
+              jsonLd: groupJsonLd(
+                detailsForMeta,
+                (sessionsQuery.data ?? []).map((session) => ({
+                  ...session,
+                  startsAt: parseServerDate(session.startsAt),
+                })),
+              ),
             }
         : {
             title: 'Session Group',
@@ -247,11 +252,9 @@ export default function GroupDetailLayout({ children }: { children: React.ReactN
               {details.isPrivate && <IconLock size={20} style={{ color: 'var(--muted)' }} />}
               {details.name}
             </h1>
-            {details.city && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.95rem', color: 'var(--accent)', fontWeight: 600 }}>
-                <IconMapPin size={15} /> {details.city}
-              </span>
-            )}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.95rem', fontWeight: 600 }}>
+              <GroupLocationLabel location={details} iconSize={15} />
+            </span>
           </div>
           <div style={{ display: 'flex', gap: '1.15rem', marginTop: '0.4rem', fontSize: '0.85rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>

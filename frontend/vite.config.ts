@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { prerenderStaticRoutes } from './plugins/prerender.ts'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -45,7 +46,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // 404.html and staticwebapp.config.json are server-side artifacts, not app shell.
-        globIgnores: ['**/404.html', '**/staticwebapp.config.json', '**/robots.txt', '**/sitemap*.xml'],
+        // _prerender/ holds per-route crawler copies of index.html (plugins/prerender.ts); the SW
+        // serves the app shell for navigations, so precaching them would only waste storage.
+        globIgnores: ['**/404.html', '**/staticwebapp.config.json', '**/robots.txt', '**/sitemap*.xml', '_prerender/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/404\.html$/, /^\/robots\.txt$/, /^\/sitemap.*\.xml$/],
         cleanupOutdatedCaches: true,
@@ -75,6 +78,7 @@ export default defineConfig({
       // Keep the SW out of `vite dev`, where the proxy serves the two local Functions apps.
       devOptions: { enabled: false },
     }),
+    prerenderStaticRoutes(),
   ],
   resolve: {
     alias: {
@@ -104,6 +108,6 @@ export default defineConfig({
     // at module scope, so they cannot even be imported in a bare node environment.
     environment: 'jsdom',
     globals: true,
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'plugins/**/*.test.ts'],
   },
 })

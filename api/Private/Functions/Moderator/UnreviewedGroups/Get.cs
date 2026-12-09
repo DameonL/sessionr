@@ -14,7 +14,7 @@ namespace SessionApp.Api.Functions.Moderator.UnreviewedGroups;
 [RequireModerator]
 public class Get(AppDbContext db)
 {
-    public record ModeratorGroupDto(Guid GroupId, string Name, string Description, string? City, bool IsPrivate, string? InviteCode, bool IsReviewed, DateTime? ReviewedAt, string? ReviewedBy, DateTime CreatedAt, int MemberCount);
+    public record ModeratorGroupDto(Guid GroupId, string Name, string Description, string? City, bool IsPrivate, string? InviteCode, bool IsReviewed, DateTime? ReviewedAt, string? ReviewedBy, DateTime CreatedAt, int MemberCount, string? CountryCode = null, string? Region = null);
 
     /// <summary>GET /api/moderator/unreviewed-groups — fetch paged groups pending moderator review.</summary>
     [Function("GetUnreviewedGroups")]
@@ -69,7 +69,9 @@ public class Get(AppDbContext db)
                 g.ReviewedAt,
                 g.ReviewedBy,
                 g.CreatedAt,
-                memberCountsByGroup.TryGetValue(g.GroupId, out var c) ? c : 0))
+                memberCountsByGroup.TryGetValue(g.GroupId, out var c) ? c : 0,
+                g.CountryCode,
+                g.Region))
             .ToList();
 
         var hasMore = (page * pageSize) < totalCount;

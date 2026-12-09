@@ -10,5 +10,6 @@ Disallow: /moderator
 Disallow: /practice/queue
 Disallow: /practice/session
 Disallow: /practice/sets
+Disallow: /_prerender/
 
 Sitemap: https://sessionr.org/sitemap.xml

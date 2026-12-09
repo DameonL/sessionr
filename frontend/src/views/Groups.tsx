@@ -5,12 +5,16 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import Link from '@/utils/routerCompat'
 import { getGroups, createGroup, joinGroup, leaveGroup } from '../services/api'
 import { currentUserId, useAuthStatus, useSignal } from '../state/appState'
-import { usePageMeta, SITE_ORIGIN } from '../hooks/usePageMeta'
+import { usePageMeta } from '../hooks/usePageMeta'
+import { STATIC_PAGES } from '../seo/staticPages'
 import { GroupScheduleBuilder, ScheduleDraft, generateScheduleText } from '../components/GroupScheduleBuilder'
 import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 import { QRScannerModal } from '../components/QRScannerModal'
+import { GroupLocationLabel } from '../components/GroupLocationLabel'
+import { LocationFields, EMPTY_LOCATION, type LocationValue } from '../components/LocationFields'
 import { Spinner } from '../components/Spinner'
 import { IconMapPin, IconPlus, IconQrCode, IconShield, IconUsers } from '../components/Icons'
+import { SESSIONS_PATH } from '../seo/locations'
 
 export function Groups() {
   const userId = useSignal(currentUserId)
@@ -18,23 +22,12 @@ export function Groups() {
   const showSignedInUi = status !== 'anonymous' && !!userId
   const queryClient = useQueryClient()
 
-  usePageMeta({
-    title: 'Traditional Music Session Groups',
-    description:
-      'Discover public traditional music session groups, view meeting calendars and shared tune lists, and connect with local players.',
-    canonicalPath: '/groups',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: 'Traditional Music Session Groups',
-      url: `${SITE_ORIGIN}/groups`,
-    },
-  })
+  usePageMeta(STATIC_PAGES['/groups'].meta)
 
   // Form fields
   const [newGroupName, setNewGroupName] = useState('')
   const [newGroupDescription, setNewGroupDescription] = useState('')
-  const [newGroupCity, setNewGroupCity] = useState('')
+  const [newGroupLocation, setNewGroupLocation] = useState<LocationValue>(EMPTY_LOCATION)
   const [newGroupPrivate, setNewGroupPrivate] = useState(false)
   const [schedules, setSchedules] = useState<ScheduleDraft[]>([])
 
@@ -83,7 +76,9 @@ export function Groups() {
       return createGroup({
         name: newGroupName.trim(),
         description: newGroupDescription.trim(),
-        city: newGroupCity.trim() || undefined,
+        city: newGroupLocation.city.trim() || undefined,
+        countryCode: newGroupLocation.countryCode || undefined,
+        region: newGroupLocation.region.trim() || undefined,
         isPrivate: newGroupPrivate,
         schedules: formattedSchedules,
       })
@@ -92,7 +87,7 @@ export function Groups() {
       invalidate()
       setNewGroupName('')
       setNewGroupDescription('')
-      setNewGroupCity('')
+      setNewGroupLocation(EMPTY_LOCATION)
       setNewGroupPrivate(false)
       setSchedules([])
       setShowCreateForm(false)
@@ -130,7 +125,10 @@ export function Groups() {
             Session Groups
           </h1>
           <p className="page-subtitle">
-            Find traditional music sessions, view meeting calendars, and connect with local musicians.
+            Find traditional music sessions, view meeting calendars, and connect with local musicians.{' '}
+            <Link href={SESSIONS_PATH} prefetch={false} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+              <IconMapPin size={13} /> Browse sessions by location
+            </Link>
           </p>
         </div>
         <div className="page-header-actions">
@@ -192,17 +190,7 @@ export function Groups() {
               />
             </div>
 
-            <div>
-              <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 600 }}>City / Location</label>
-              <input
-                type="text"
-                placeholder="e.g. Dublin, Ireland or Boston, MA"
-                value={newGroupCity}
-                onChange={(e) => setNewGroupCity(e.target.value)}
-                style={{ width: '100%' }}
-                disabled={createMutation.isPending}
-              />
-            </div>
+            <LocationFields value={newGroupLocation} onChange={setNewGroupLocation} disabled={createMutation.isPending} />
 
             {/* Multi-Schedule Builder */}
             <GroupScheduleBuilder
@@ -259,11 +247,7 @@ export function Groups() {
                     </div>
                     {g.description && <p className="group-card-desc">{g.description}</p>}
                     <div className="group-card-meta">
-                      {g.city && (
-                        <span className="group-card-meta-item" style={{ color: 'var(--accent)' }}>
-                          <IconMapPin size={13} /> {g.city}
-                        </span>
-                      )}
+                      <GroupLocationLabel location={g} className="group-card-meta-item" />
                       <span className="group-card-meta-item">
                         <IconUsers size={13} />
                         {g.isPending
@@ -307,11 +291,7 @@ export function Groups() {
                 </div>
                 {g.description && <p className="group-card-desc">{g.description}</p>}
                 <div className="group-card-meta">
-                  {g.city && (
-                    <span className="group-card-meta-item" style={{ color: 'var(--accent)' }}>
-                      <IconMapPin size={13} /> {g.city}
-                    </span>
-                  )}
+                  <GroupLocationLabel location={g} className="group-card-meta-item" />
                   <span className="group-card-meta-item">
                     <IconUsers size={13} /> {g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}
                   </span>

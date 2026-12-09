@@ -21,6 +21,7 @@ import {
 import { currentUserProfile, useSignal, showToast } from '../state/appState'
 import { validateAbc } from '../services/abcTools'
 import { Spinner } from '../components/Spinner'
+import { formatLocation, groupLocationPath } from '../seo/locations'
 import {
   IconCheck,
   IconClock,
@@ -41,6 +42,21 @@ import {
   IconUsers,
   IconWrench,
 } from '../components/Icons'
+
+/**
+ * Public groups missing a country or city aren't listed on the /sessions location pages. Older
+ * groups only have a free-text city, so this is the moderator's cue to fill in the rest from the
+ * group's settings.
+ */
+function LocationIncompleteNote({ group }: { group: ModeratorGroupData }) {
+  if (group.isPrivate || groupLocationPath(group)) return null
+  return (
+    <p className="tune-meta" style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: 'var(--warning, #b7791f)' }}>
+      Location incomplete: not listed on the sessions-by-location pages.{' '}
+      <Link href={`/group/${group.groupId}/settings`} prefetch={false}>Add country and city</Link>
+    </p>
+  )
+}
 
 export function ModeratorView() {
   const profile = useSignal(currentUserProfile)
@@ -463,8 +479,9 @@ export function ModeratorView() {
                         </Link>
                       </h3>
                       <span className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                        <IconMapPin size={13} /> {group.city ?? 'No location'} · {group.isPrivate ? 'Private' : 'Public'} · {group.memberCount} members · Created {new Date(group.createdAt).toLocaleDateString()}
+                        <IconMapPin size={13} /> {formatLocation(group) || 'No location'} · {group.isPrivate ? 'Private' : 'Public'} · {group.memberCount} members · Created {new Date(group.createdAt).toLocaleDateString()}
                       </span>
+                      <LocationIncompleteNote group={group} />
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -522,11 +539,12 @@ export function ModeratorView() {
                         </Link>
                       </h3>
                       <span className="tune-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                        <IconMapPin size={13} /> {group.city ?? 'No location'} · {group.isPrivate ? 'Private Group' : 'Public Group'} · {group.memberCount} members · Status:{' '}
+                        <IconMapPin size={13} /> {formatLocation(group) || 'No location'} · {group.isPrivate ? 'Private Group' : 'Public Group'} · {group.memberCount} members · Status:{' '}
                         {group.isReviewed
                           ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent)' }}><IconCheck size={13} /> Reviewed</span>
                           : <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}><IconClock size={13} /> Pending Review</span>}
                       </span>
+                      <LocationIncompleteNote group={group} />
                     </div>
 
                     <Link href={`/group/${group.groupId}`} className="secondary" prefetch={false}>
