@@ -49,7 +49,7 @@ async function render(reps, repeatLimit = undefined) {
   }, [repeatPrefs(repeatLimit), NOT_THE_TUNE_SEC])
   await p.goto(`http://localhost:5199/harness/?probe=cowboy&reps=${reps}`, { waitUntil: 'networkidle' })
   await p.waitForSelector('.sheet-music svg')
-  await p.getByRole('button', { name: /▶ Play/ }).click()
+  await p.getByRole('button', { name: /^Play$/ }).click()
   // Long enough to prime and start; the buffer is fully rendered before a sample of it is heard,
   // so there is no need to sit through the tune.
   await p.waitForTimeout(6000)
@@ -119,10 +119,10 @@ async function watchPasses(probe, firstNoteOnRepeat, { repeatLimit, passes = 3, 
   const sample = () =>
     p.evaluate(() => ({
       lit: [...document.querySelectorAll('.abcjs-note')].findIndex((n) => n.classList.contains('highlight')),
-      playing: !!document.body.textContent.match(/⏸ Pause/),
+      playing: [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Pause"),
     }))
 
-  await p.getByRole('button', { name: /▶ Play/ }).click()
+  await p.getByRole('button', { name: /^Play$/ }).click()
   let previous = -1
   let rewinds = 0
   let wentDark = 0

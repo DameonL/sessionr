@@ -15,7 +15,7 @@ const snap = () => p.evaluate(() => ({
 }))
 
 // Start in SHEET view, play, then switch to ABC mid-tune.
-await btn(/▶ Play/).click()
+await btn(/^Play$/).click()
 await p.waitForTimeout(2000)
 const inSheet = await snap()
 ok(`playing in sheet view: staff cursor live (${JSON.stringify(inSheet)})`, inSheet.highlighted > 0 && inSheet.cursorY2 > 0)
@@ -32,14 +32,14 @@ for (let i = 0; i < 10; i++) { await p.waitForTimeout(200); const s = await snap
 ok(`ABC cursor keeps advancing after the switch (${moved.join(' ')})`, moved.length >= 3)
 
 // Pause / resume.
-await btn(/⏸ Pause/).click(); await p.waitForTimeout(400)
+await btn(/^Pause$/).click(); await p.waitForTimeout(400)
 const paused = await snap()
-await btn(/▶ Play/).click(); await p.waitForTimeout(700)
+await btn(/^Play$/).click(); await p.waitForTimeout(700)
 const resumed = await snap()
 ok(`pause holds the cursor and resume moves it on (${paused.abcMark} → ${resumed.abcMark})`, !!paused.abcMark && !!resumed.abcMark)
 
 // Stop clears both views.
-await btn(/■ Stop/).click(); await p.waitForTimeout(400)
+await btn(/^Stop$/).click(); await p.waitForTimeout(400)
 const stopped = await snap()
 ok(`stop clears the ABC cursor (${JSON.stringify(stopped)})`, stopped.abcMark === null && stopped.caret === 0)
 await btn('🔤 ABC').click(); await p.waitForTimeout(200)

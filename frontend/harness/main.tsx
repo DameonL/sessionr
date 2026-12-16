@@ -2,6 +2,10 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { SetPlayer } from '../src/components/SetPlayer'
 import '../src/index.css'
+import soundsCache from 'abcjs/src/synth/sounds-cache.js'
+
+// Lets e2e/idleRecovery.mjs poison abcjs's note cache the way a request cut off by sleep does.
+;(window as unknown as { __abcjsSoundsCache: typeof soundsCache }).__abcjsSoundsCache = soundsCache
 
 const ABC = `X:1
 T:Harness Reel

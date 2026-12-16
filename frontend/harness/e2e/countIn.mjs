@@ -97,7 +97,7 @@ await p.evaluate(() => {
   tick()
 })
 
-await p.getByRole('button', { name: /▶ Play/ }).click()
+await p.getByRole('button', { name: /^Play$/ }).click()
 await p.waitForTimeout(8000)
 
 const { bufs, seen, barsSeen } = await p.evaluate(() => ({

@@ -3,6 +3,11 @@ import type { BandVoice } from './band'
 import { getBodhranDrumOption } from './bodhran'
 import { transformNoteMapTracks } from './midiPlaybackPipeline'
 import { isCompoundMeter } from './swing'
+import { primeSafely, withAudioTimeout } from './audioStall'
+
+/** How long a voice's soundfont load and render may take before it counts as stalled. */
+export const SYNTH_INIT_TIMEOUT_MS = 15_000
+export const SYNTH_PRIME_TIMEOUT_MS = 8_000
 
 export interface BandSynthOptions extends abcjs.SynthOptions {
   bodhran?: boolean
@@ -41,7 +46,7 @@ export async function createBandSynth(
   const emphasisPercent = extraOptions?.emphasisPercent ?? 0
   const pickupWholeNotes = visualObj.getPickupLength()
 
-  await synth.init({
+  await withAudioTimeout(synth.init({
     visualObj,
     millisecondsPerMeasure: msPerMeasure,
     options: {
@@ -68,8 +73,8 @@ export async function createBandSynth(
         return tracks
       },
     },
-  })
-  await synth.prime()
+  }), SYNTH_INIT_TIMEOUT_MS, 'init')
+  await primeSafely(synth, SYNTH_PRIME_TIMEOUT_MS)
   return synth
 }
 

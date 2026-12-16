@@ -45,7 +45,7 @@ await p.getByRole('button', { name: /Advanced Controls/ }).click()
 await p.waitForTimeout(200)
 await p.getByRole('button', { name: /Metronome/i }).first().click()
 await p.waitForTimeout(300)
-await p.getByRole('button', { name: /▶ Play/ }).click()
+await p.getByRole('button', { name: /^Play$/ }).click()
 await p.waitForTimeout(9000)
 
 const { clicks, tuneAt } = await p.evaluate(() => ({ clicks: window.__clicks, tuneAt: window.__tuneAt }))

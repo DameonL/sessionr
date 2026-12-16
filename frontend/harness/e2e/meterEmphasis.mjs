@@ -51,7 +51,7 @@ async function render(emphasis) {
   await p.waitForTimeout(400)
 
   await p.evaluate(() => { window.__playAt = performance.now() })
-  await p.getByRole('button', { name: /▶ Play/ }).click()
+  await p.getByRole('button', { name: /^Play$/ }).click()
   await p.waitForTimeout(9000)
   const out = await p.evaluate(() => ({ ...window.__env, primeMs: window.__primeMs }))
   await p.close()

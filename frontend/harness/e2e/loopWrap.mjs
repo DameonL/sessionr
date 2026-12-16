@@ -67,7 +67,7 @@ async function run(label, repeatLimit, startShare) {
   const bSec = await mark(aSec + LOOP_SEC)
   ok('a loop can be marked before playback starts', (await page.locator('.loop-marker').count()) === 2)
 
-  await page.getByRole('button', { name: /▶ Play/ }).click()
+  await page.getByRole('button', { name: /^Play$/ }).click()
 
   const positions = []
   const started = Date.now()

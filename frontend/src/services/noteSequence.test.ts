@@ -143,6 +143,25 @@ describe('playNoteSequence', () => {
     init.mockRestore()
   })
 
+  it('rejects with a stall instead of hanging when prime never settles', async () => {
+    vi.useFakeTimers()
+    try {
+      const synth = (await import('abcjs')).default.synth as unknown as {
+        CreateSynth: { prototype: { prime: () => Promise<unknown> } }
+      }
+      const prime = vi.spyOn(synth.CreateSynth.prototype, 'prime').mockReturnValueOnce(new Promise(() => {}))
+
+      const result = playNoteSequence([{ midi: 62, durationMs: 900 }])
+      const assertion = expect(result).rejects.toMatchObject({ name: 'AudioStallError', stage: 'sequence-prime' })
+      await vi.advanceTimersByTimeAsync(5_000)
+      await assertion
+      expect(log).not.toContain('start')
+      prime.mockRestore()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('stops the buffer on request', async () => {
     const playback = await playNoteSequence([{ midi: 62, durationMs: 900 }])
     playback.stop()

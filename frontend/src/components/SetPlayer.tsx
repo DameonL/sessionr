@@ -15,7 +15,8 @@ import { prefersFlats, spellMidiNotes } from "../services/noteSpelling";
 import { showToast } from "../state/appState";
 import { AbcSourceView, type AbcCursorRange } from "./AbcSourceView";
 import { backerStartOffsetMs, clearPendingTimeouts, pickBandVoices, type BandVoice } from "../services/band";
-import { createBandSynth } from "../services/bandSynth";
+import { createBandSynth, SYNTH_INIT_TIMEOUT_MS, SYNTH_PRIME_TIMEOUT_MS } from "../services/bandSynth";
+import { evictUnsettledSounds, installSoundCacheSweep, isAudioStallError, primeSafely, withAudioTimeout } from "../services/audioStall";
 import { loadBandPrefs, saveBandPrefs, MAX_BAND_COUNT, MIN_BAND_COUNT, type BandPrefs } from "../services/bandPrefs";
 import { getAbcKeyRoot, playMetronomeClick } from "../services/metronome";
 import { getCountIn, playCountIn } from "../services/countIn";
@@ -283,6 +284,11 @@ export function SetPlayer({
   const metronome = useMetronomePrefs();
   const { useMetronome, metronomeSound, useMetronomeRef, metronomeSoundRef } = metronome;
   const [status, setStatus] = useState<PlayerStatus>("stopped");
+  /**
+   * Play has been pressed and the soundfont is still loading. Without it a slow load reads as a
+   * button that did nothing.
+   */
+  const [starting, setStarting] = useState(false);
   const [currentBpm, setCurrentBpm] = useState<number>(() => {
     const saved = loadTunePlaybackPrefs(tuneKey);
     const base = getTuneBaseBpm(null, targetBpm, items[0]?.tuneType);
@@ -358,6 +364,9 @@ export function SetPlayer({
   emphasisPercentRef.current = emphasisPercent;
   const bodhranRef = useRef(bodhran);
   bodhranRef.current = bodhran;
+
+  // Once per page: clears note requests that a long sleep may have cut off. See audioStall.ts.
+  useEffect(() => installSoundCacheSweep(), []);
 
   useEffect(() => {
     const handleFsChange = () => {
@@ -1049,6 +1058,7 @@ export function SetPlayer({
 
   function stop(keepPosition = false) {
     beginNewPlaySession();
+    setStarting(false);
     cancelCountIn();
     pendingTimeoutsRef.current = clearPendingTimeouts(pendingTimeoutsRef.current);
     pendingBackersRef.current.clear();
@@ -1248,7 +1258,7 @@ export function SetPlayer({
     }
 
     const result = await ensureTuneSynths(targetIndex, currentBpm, mySession);
-    if (result === "stale") return;
+    if (result === "stale" || result === "stalled") return;
     if (result === "failed") {
       setError("Audio unavailable (soundfont could not be loaded).");
       return;
@@ -1371,7 +1381,7 @@ export function SetPlayer({
       const currentInst = instrumentsRef.current;
       const bodhranPattern = useBodhran ? getBodhranDrumOption(meter) : undefined;
 
-      await synth.init({
+      await withAudioTimeout(synth.init({
         visualObj: playObj,
         millisecondsPerMeasure: msPerMeasure,
         options: {
@@ -1394,17 +1404,57 @@ export function SetPlayer({
             return tracks;
           },
         },
-      });
-      await synth.prime();
+      }), SYNTH_INIT_TIMEOUT_MS, "init");
+      await primeSafely(synth, SYNTH_PRIME_TIMEOUT_MS);
       return [synth];
-    } catch {
+    } catch (err) {
+      // A stall is recoverable (see buildWithStallRetry); anything else is a real failure.
+      if (isAudioStallError(err)) throw err;
       return null;
     }
   }
 
-  async function ensureTuneSynths(index: number, bpm: number, mySession: number): Promise<"ok" | "stale" | "failed"> {
+  /**
+   * Runs a synth build, and if abcjs stalls inside it, clears the sound cache of the requests that
+   * will never answer and tries once more. A note request cut off by the device sleeping otherwise
+   * stays pending in abcjs's cache for the life of the page, and every Play waits on it for good.
+   * A second stall is thrown to the caller, which tells the user.
+   */
+  async function buildWithStallRetry<T>(build: () => Promise<T>, mySession: number): Promise<T> {
+    try {
+      return await build();
+    } catch (err) {
+      if (!isAudioStallError(err)) throw err;
+      console.warn(`[player] audio stalled at ${err.stage}; clearing sound cache and retrying`);
+      await evictUnsettledSounds();
+      if (playSessionRef.current !== mySession) throw err;
+      return await build();
+    }
+  }
+
+  function reportStall(err: unknown) {
+    if (isAudioStallError(err)) console.warn(`[player] audio stalled at ${err.stage} after retry`);
+    stop(true);
+    setError("Audio didn't start. Please tap Play again.");
+  }
+
+  async function ensureTuneSynths(
+    index: number,
+    bpm: number,
+    mySession: number,
+  ): Promise<"ok" | "stale" | "failed" | "stalled"> {
     if (synthsRef.current[index] && synthsRef.current[index].length > 0) return "ok";
-    const voices = await buildSynthsForTune(index, bpm);
+    let voices: abcjs.MidiBuffer[] | null;
+    try {
+      voices = await buildWithStallRetry(() => buildSynthsForTune(index, bpm), mySession);
+    } catch (err) {
+      if (playSessionRef.current !== mySession) return "stale";
+      if (isAudioStallError(err)) {
+        reportStall(err);
+        return "stalled";
+      }
+      throw err;
+    }
     if (playSessionRef.current !== mySession) return "stale";
     if (!voices) return "failed";
     synthsRef.current[index] = voices;
@@ -1414,7 +1464,7 @@ export function SetPlayer({
   async function advanceToTune(nextIndex: number, bpm: number) {
     const mySession = playSessionRef.current;
     const result = await ensureTuneSynths(nextIndex, bpm, mySession);
-    if (result === "stale") return;
+    if (result === "stale" || result === "stalled") return;
     if (result === "failed") {
       setError("Audio unavailable (soundfont could not be loaded).");
       stop();
@@ -1457,6 +1507,7 @@ export function SetPlayer({
       setPassRef.current = 1;
     }
     setError(null);
+    setStarting(true);
     try {
       const audioReady = await audioReadyPromise;
       if (playSessionRef.current !== mySession) return;
@@ -1502,7 +1553,10 @@ export function SetPlayer({
       }
       const { index: targetIndex, pass: targetPass, offsetSec: targetOffsetSec } = locate(resumeSec);
 
-      const synthResults = await Promise.all(items.map((_, idx) => buildSynthsForTune(idx, effectiveBpm)));
+      const synthResults = await buildWithStallRetry(
+        () => Promise.all(items.map((_, idx) => buildSynthsForTune(idx, effectiveBpm))),
+        mySession,
+      );
       if (playSessionRef.current !== mySession) return;
       if (synthResults.some((v) => !v)) throw new Error("Could not build synths for set.");
       synthsRef.current = synthResults as abcjs.MidiBuffer[][];
@@ -1526,10 +1580,13 @@ export function SetPlayer({
        */
       const shouldCountIn = wasStopped && !keepPosition && trainerPass === undefined;
       startTune(targetIndex, effectiveBpm, targetPass, targetOffsetSec, true, true, shouldCountIn);
-    } catch {
+    } catch (err) {
       if (playSessionRef.current === mySession) {
-        setError("Audio unavailable (soundfont could not be loaded).");
+        if (isAudioStallError(err)) reportStall(err);
+        else setError("Audio unavailable (soundfont could not be loaded).");
       }
+    } finally {
+      if (playSessionRef.current === mySession) setStarting(false);
     }
   }
 
@@ -2048,7 +2105,7 @@ export function SetPlayer({
       {isFullscreen && isReady && (
         <div className={`fullscreen-controls ${showFsControls ? "" : "hidden"}`}>
           <button onClick={() => (status === "playing" ? pause() : status === "paused" ? resume() : play())} title={status === "playing" ? "Pause" : "Play"}>
-            {status === "playing" ? <IconPause size={15} /> : <IconPlay size={15} />}
+            {status === "playing" ? <IconPause size={15} /> : starting ? <Spinner size={15} /> : <IconPlay size={15} />}
           </button>
           <button onClick={() => stop(false)} disabled={status === "stopped" && positionSec === 0} title="Stop">
             <IconStop size={14} />
@@ -2112,7 +2169,15 @@ export function SetPlayer({
       {isReady && (<>
       <div className="player-controls primary-controls">
         <button className="primary" onClick={() => (status === "playing" ? pause() : status === "paused" ? resume() : play())}>
-          {status === "playing" ? <><IconPause size={14} /> Pause</> : isSingle ? <><IconPlay size={14} /> Play</> : <><IconPlay size={14} /> Play set</>}
+          {status === "playing" ? (
+            <><IconPause size={14} /> Pause</>
+          ) : starting ? (
+            <><Spinner size={14} /> Starting…</>
+          ) : isSingle ? (
+            <><IconPlay size={14} /> Play</>
+          ) : (
+            <><IconPlay size={14} /> Play set</>
+          )}
         </button>
         <button onClick={() => stop(false)} disabled={status === "stopped" && positionSec === 0}>
           <IconStop size={13} /> Stop

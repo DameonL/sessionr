@@ -33,7 +33,7 @@ await p.getByRole('button', { name: /Advanced Controls/ }).click()
 await p.waitForTimeout(200)
 await p.getByRole('button', { name: /Metronome/i }).first().click()
 await p.waitForTimeout(300)
-await p.getByRole('button', { name: /▶ Play/ }).click()
+await p.getByRole('button', { name: /^Play$/ }).click()
 await p.waitForTimeout(7000)
 const bufs = await p.evaluate(() => window.__bufs)
 const tune = bufs.filter((x) => x.kind === 'tune')[0]

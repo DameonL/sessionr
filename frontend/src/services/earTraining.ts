@@ -1,6 +1,7 @@
 import abcjs from 'abcjs'
 import { LETTER_PITCHES, getDefaultAlteration, parseKeyDetails, parseKeySignature } from './abcTools'
 import { ensureAudioContextReady, waitForAudioClock } from './audioClock'
+import { primeSafely, withAudioTimeout } from './audioStall'
 
 /**
  * Turns a tune's ABC into the material the ear trainer needs: an ordered
@@ -499,13 +500,19 @@ export async function playNoteSequence(
   }
 
   const synth = new abcjs.synth.CreateSynth()
-  await synth.init({
-    // SynthSequence is what abcjs's own playEvent hands to init, but the typings describe the
-    // richer AudioSequence that comes off a tune.
-    sequence: sequence as unknown as abcjs.AudioSequence,
-    millisecondsPerMeasure: MS_PER_MEASURE,
-  })
-  await synth.prime()
+  // Bounded, so a stalled soundfont load or render rejects instead of hanging whoever waits on
+  // this (a count-in falls back to starting the tune unannounced). See audioStall.ts.
+  await withAudioTimeout(
+    synth.init({
+      // SynthSequence is what abcjs's own playEvent hands to init, but the typings describe the
+      // richer AudioSequence that comes off a tune.
+      sequence: sequence as unknown as abcjs.AudioSequence,
+      millisecondsPerMeasure: MS_PER_MEASURE,
+    }),
+    8_000,
+    'sequence-init',
+  )
+  await primeSafely(synth, 5_000, 'sequence-prime')
   await waitForAudioClock()
   synth.start()
 

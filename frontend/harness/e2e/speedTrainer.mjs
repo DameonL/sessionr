@@ -46,7 +46,7 @@ await page.goto('http://localhost:5199/harness/?probe=reel&reps=2', { waitUntil:
 await page.waitForSelector('.sheet-music svg')
 // The trainer's pass readout lives in the Advanced panel, which starts collapsed.
 await page.getByRole('button', { name: /Advanced Controls/ }).click()
-await page.getByRole('button', { name: /▶ Play/ }).click()
+await page.getByRole('button', { name: /^Play$/ }).click()
 
 /** The trainer's own readout: which pass it is on, and the tempo it set for it. */
 const readout = () => page.evaluate(() => document.body.textContent?.match(/Pass (\d+) · (\d+) BPM/)?.slice(1).map(Number) ?? null)
@@ -60,7 +60,7 @@ while (Date.now() - started < 90_000) {
   await page.waitForTimeout(200)
   const shown = await readout()
   if (shown && (seen.length === 0 || seen[seen.length - 1][0] !== shown[0])) seen.push(shown)
-  if (Date.now() - started > 3000 && !(await page.evaluate(() => !!document.body.textContent?.match(/⏸ Pause/)))) {
+  if (Date.now() - started > 3000 && !(await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Pause")))) {
     stopped = true
     break
   }

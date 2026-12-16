@@ -26,7 +26,7 @@ await p.evaluate(() => {
 })
 const cdp = await p.context().newCDPSession(p)
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE })
-await p.getByRole('button', { name: /▶ Play/ }).click()
+await p.getByRole('button', { name: /^Play$/ }).click()
 await p.waitForTimeout(7000)
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 const r = await p.evaluate(() => ({ a: window.__audioStart, f: window.__firstPaint, n: window.__firstNote }))

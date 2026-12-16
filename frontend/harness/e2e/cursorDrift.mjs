@@ -74,13 +74,13 @@ async function measure(tempoFactor, when) {
     // A second play at a tempo that is not the tune's own: by then the synths have re-timed the
     // tune, so anything that reads a tune length back without saying which tempo it wants gets a
     // length that has already been converted once.
-    await p.getByRole('button', { name: /▶ Play/ }).click()
+    await p.getByRole('button', { name: /^Play$/ }).click()
     await p.waitForTimeout(2500)
-    await p.getByRole('button', { name: /■ Stop/ }).click()
+    await p.getByRole('button', { name: /^Stop$/ }).click()
     await p.waitForTimeout(400)
   }
 
-  await p.getByRole('button', { name: /▶ Play/ }).click()
+  await p.getByRole('button', { name: /^Play$/ }).click()
   if (when === 'during' || when === 'drag') {
     await p.waitForTimeout(2500)
     await setTempo()
@@ -98,7 +98,7 @@ async function measure(tempoFactor, when) {
         sinceStart: a ? a.ctx.currentTime - a.t0 : 0,
         bufSec: a ? a.dur : 0,
         gen: a ? a.gen : 0,
-        playing: !!document.body.textContent.match(/⏸ Pause/),
+        playing: [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Pause"),
         lit: [...document.querySelectorAll('.abcjs-note')].findIndex((n) => n.classList.contains('highlight')),
       }
     })
