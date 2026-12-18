@@ -279,6 +279,151 @@ function openMicStream(): Promise<MediaStream> {
   })
 }
 
+/** Why the mic could not be started, for the caller to word its message by. */
+export type MicCaptureFailure = 'timeout' | 'ended' | 'no-audio'
+
+export class MicCaptureError extends Error {
+  readonly reason: MicCaptureFailure
+  constructor(reason: MicCaptureFailure, message: string) {
+    super(message)
+    this.name = 'MicCaptureError'
+    this.reason = reason
+  }
+}
+
+/**
+ * How long getUserMedia may take. The permission prompt counts against it, so this is generous; it
+ * exists for the case where the request is never answered at all, as Firefox on Android can leave
+ * it after the app comes back from the background.
+ */
+const MIC_OPEN_TIMEOUT_MS = 15_000
+/** How long a resume() of the capture context may take before we stop waiting on it. */
+const CONTEXT_RESUME_TIMEOUT_MS = 2_000
+
+/** Resolves with `promise`'s value, or with `fallback` if it has not settled within `ms`. */
+function settleWithin<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms)
+    promise.then(
+      (v) => {
+        clearTimeout(timer)
+        resolve(v)
+      },
+      () => {
+        clearTimeout(timer)
+        resolve(fallback)
+      },
+    )
+  })
+}
+
+interface MicSource {
+  stream: MediaStream
+  ctx: AudioContext
+  source: MediaStreamAudioSourceNode
+  /** Removes the lifecycle listeners and releases the stream and context. */
+  close(): void
+}
+
+/**
+ * Opens the mic and wires it into a new, running AudioContext.
+ *
+ * Mobile browsers, Firefox on Android in particular, are much less forgiving here once the app
+ * has been in the background, and each step below handles one way this goes wrong:
+ *
+ * - getUserMedia can stay pending forever, so it is bounded.
+ * - The track can come back already ended (the OS still holds the mic, or the old capture was cut
+ *   off in the background), so it is checked before anything is built on it.
+ * - A context created after the await may start suspended (the tap's user activation has been
+ *   spent by then). A suspended context never pulls the mic, so the recording would be silent
+ *   with no error. So it is resumed explicitly, and resumed again whenever the browser suspends it
+ *   while we are still capturing, as it does when the page is hidden and shown again.
+ * - Firefox will not connect a mic whose sample rate differs from the context's ("Connecting
+ *   AudioNodes from AudioContexts with different sample-rate is currently not supported"), and
+ *   coming back can change the route, for example from a headset to the built-in mic. If that
+ *   happens, the context is recreated at the track's own rate.
+ */
+async function openMicSource(isStopped: () => boolean): Promise<MicSource | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const opening = openMicStream()
+  const stream = await Promise.race([
+    opening,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new MicCaptureError('timeout', 'The microphone did not respond.')),
+        MIC_OPEN_TIMEOUT_MS,
+      )
+    }),
+  ]).finally(() => clearTimeout(timer))
+  // If the request is answered after the timeout, release that late stream instead of leaving the
+  // mic open.
+  opening.then(
+    (late) => {
+      if (late !== stream) late.getTracks().forEach((t) => t.stop())
+    },
+    () => {},
+  )
+
+  const releaseStream = () => stream.getTracks().forEach((t) => t.stop())
+  if (isStopped()) {
+    releaseStream()
+    return null
+  }
+  const track = stream.getAudioTracks()[0]
+  if (!track || track.readyState === 'ended') {
+    releaseStream()
+    throw new MicCaptureError('ended', 'The microphone stopped before recording began.')
+  }
+
+  let ctx = new AudioContext()
+  let source: MediaStreamAudioSourceNode
+  try {
+    source = ctx.createMediaStreamSource(stream)
+  } catch (err) {
+    ctx.close().catch(() => {})
+    const trackRate = track.getSettings?.().sampleRate
+    if (!trackRate) {
+      releaseStream()
+      throw err
+    }
+    try {
+      ctx = new AudioContext({ sampleRate: trackRate })
+      source = ctx.createMediaStreamSource(stream)
+    } catch (retryErr) {
+      ctx.close().catch(() => {})
+      releaseStream()
+      throw retryErr
+    }
+  }
+
+  const liveCtx = ctx
+  const tryResume = () => {
+    if (isStopped() || liveCtx.state === 'running' || liveCtx.state === 'closed') return
+    void settleWithin(liveCtx.resume().then(() => undefined), CONTEXT_RESUME_TIMEOUT_MS, undefined)
+  }
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') tryResume()
+  }
+  liveCtx.addEventListener('statechange', tryResume)
+  document.addEventListener('visibilitychange', onVisible)
+  if (liveCtx.state !== 'running') {
+    await settleWithin(liveCtx.resume().then(() => undefined), CONTEXT_RESUME_TIMEOUT_MS, undefined)
+  }
+
+  return {
+    stream,
+    ctx: liveCtx,
+    source,
+    close() {
+      liveCtx.removeEventListener('statechange', tryResume)
+      document.removeEventListener('visibilitychange', onVisible)
+      source.disconnect()
+      releaseStream()
+      liveCtx.close().catch(() => {})
+    },
+  }
+}
+
 const LIVE_HIGHPASS_HZ = 110
 
 /** Opens the mic and runs `onFrame` for every analyzed 4096-sample window until `stop()`. */
@@ -286,8 +431,8 @@ function startMicFrameLoop(onFrame: (frame: PitchFrame) => void): {
   start(): Promise<void>
   stop(): void
 } {
+  let mic: MicSource | null = null
   let ctx: AudioContext | null = null
-  let stream: MediaStream | null = null
   let highpass: BiquadFilterNode | null = null
   let analyser: AnalyserNode | null = null
   let rafId = 0
@@ -295,13 +440,10 @@ function startMicFrameLoop(onFrame: (frame: PitchFrame) => void): {
 
   return {
     async start() {
-      stream = await openMicStream()
-      if (stopped) {
-        stream.getTracks().forEach((t) => t.stop())
-        return
-      }
-      ctx = new AudioContext()
-      const source = ctx.createMediaStreamSource(stream)
+      mic = await openMicSource(() => stopped)
+      if (!mic) return
+      ctx = mic.ctx
+      const source = mic.source
       // Strip DC offset, 50/60Hz mains hum, and low-frequency room rumble
       // (especially when browser AGC boosts quiet rooms) without attenuating
       // a fiddle's low G (196Hz) or voice/humming down to MIN_HZ (130Hz).
@@ -331,9 +473,8 @@ function startMicFrameLoop(onFrame: (frame: PitchFrame) => void): {
       stopped = true
       cancelAnimationFrame(rafId)
       highpass?.disconnect()
-      stream?.getTracks().forEach((t) => t.stop())
-      ctx?.close().catch(() => {})
-      stream = null
+      mic?.close()
+      mic = null
       ctx = null
       highpass = null
       analyser = null
@@ -472,80 +613,124 @@ export type PcmCaptureFactory = (onChunk: (chunk: Float32Array, sampleRate: numb
 }
 
 /**
+ * How long after the capture graph is built the first block of audio must arrive. A context that
+ * stays suspended, or a track the OS has silently cut off, delivers nothing at all, so the wait is
+ * on audio actually arriving rather than on the graph merely being built.
+ */
+const FIRST_AUDIO_TIMEOUT_MS = 2_500
+
+/**
  * Opens the mic and hands every block of raw PCM to `onChunk`, until `stop()`.
  * Unlike the live pitch loop this does no analysis — it just accumulates
  * audio, so the identify path can process a finished clip offline at its own
  * fixed rate rather than at the display's refresh rate.
+ *
+ * `start()` resolves only once audio is actually flowing. If none arrives, the whole mic and
+ * context are torn down and opened once more from scratch, which is what clears a stale capture
+ * after the app comes back from the background. If that fails too, start() rejects with a
+ * MicCaptureError, so the caller never sits on a recording that is silently capturing nothing.
  */
 function startMicPcmCapture(onChunk: (chunk: Float32Array, sampleRate: number) => void): {
   start(): Promise<void>
   stop(): void
 } {
-  let ctx: AudioContext | null = null
-  let stream: MediaStream | null = null
+  let mic: MicSource | null = null
   let node: AudioWorkletNode | ScriptProcessorNode | null = null
   let sink: GainNode | null = null
   let stopped = false
+  let onFirstAudio: (() => void) | null = null
+
+  const teardown = () => {
+    if (node) {
+      node.disconnect()
+      if ('port' in node) node.port.onmessage = null
+      else node.onaudioprocess = null
+    }
+    sink?.disconnect()
+    mic?.close()
+    mic = null
+    node = null
+    sink = null
+  }
+
+  const deliver = (chunk: Float32Array, rate: number) => {
+    if (stopped) return
+    if (onFirstAudio) {
+      onFirstAudio()
+      onFirstAudio = null
+    }
+    onChunk(chunk, rate)
+  }
+
+  /** Builds the capture graph; resolves true once the first audio arrives, false if none does. */
+  async function attempt(): Promise<boolean> {
+    mic = await openMicSource(() => stopped)
+    if (!mic) return true
+    const { ctx, source } = mic
+    // Both node types below only get pulled by the graph if they reach the
+    // destination, so route through a muted gain — connecting the mic
+    // straight to the speakers would howl.
+    sink = ctx.createGain()
+    sink.gain.value = 0
+    sink.connect(ctx.destination)
+
+    const rate = ctx.sampleRate
+    let usedWorklet = false
+    if (ctx.audioWorklet) {
+      try {
+        const url = URL.createObjectURL(new Blob([PCM_WORKLET_SOURCE], { type: 'application/javascript' }))
+        await ctx.audioWorklet.addModule(url)
+        URL.revokeObjectURL(url)
+        if (stopped) return true
+        const worklet = new AudioWorkletNode(ctx, 'pcm-capture')
+        worklet.port.onmessage = (e: MessageEvent<Float32Array>) => deliver(e.data, rate)
+        node = worklet
+        usedWorklet = true
+      } catch {
+        // Fall through to ScriptProcessor below.
+      }
+    }
+    if (!usedWorklet) {
+      const processor = ctx.createScriptProcessor(4096, 1, 1)
+      processor.onaudioprocess = (e) => deliver(new Float32Array(e.inputBuffer.getChannelData(0)), rate)
+      node = processor
+    }
+    if (stopped || !node) return true
+
+    const arrived = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => {
+        onFirstAudio = null
+        resolve(false)
+      }, FIRST_AUDIO_TIMEOUT_MS)
+      onFirstAudio = () => {
+        clearTimeout(timer)
+        resolve(true)
+      }
+    })
+    source.connect(node)
+    node.connect(sink)
+    return arrived
+  }
 
   return {
     async start() {
-      stream = await openMicStream()
-      if (stopped) {
-        stream.getTracks().forEach((t) => t.stop())
-        return
+      try {
+        if (await attempt()) return
+        console.warn('[mic] no audio from the microphone; reopening it')
+        teardown()
+        if (stopped) return
+        if (await attempt()) return
+      } catch (err) {
+        teardown()
+        throw err
       }
-      ctx = new AudioContext()
-      const source = ctx.createMediaStreamSource(stream)
-      // Both node types below only get pulled by the graph if they reach the
-      // destination, so route through a muted gain — connecting the mic
-      // straight to the speakers would howl.
-      sink = ctx.createGain()
-      sink.gain.value = 0
-      sink.connect(ctx.destination)
-
-      const rate = ctx.sampleRate
-      let usedWorklet = false
-      if (ctx.audioWorklet) {
-        try {
-          const url = URL.createObjectURL(new Blob([PCM_WORKLET_SOURCE], { type: 'application/javascript' }))
-          await ctx.audioWorklet.addModule(url)
-          URL.revokeObjectURL(url)
-          if (stopped) return
-          const worklet = new AudioWorkletNode(ctx, 'pcm-capture')
-          worklet.port.onmessage = (e: MessageEvent<Float32Array>) => {
-            if (!stopped) onChunk(e.data, rate)
-          }
-          node = worklet
-          usedWorklet = true
-        } catch {
-          // Fall through to ScriptProcessor below.
-        }
-      }
-      if (!usedWorklet) {
-        const processor = ctx.createScriptProcessor(4096, 1, 1)
-        processor.onaudioprocess = (e) => {
-          if (!stopped) onChunk(new Float32Array(e.inputBuffer.getChannelData(0)), rate)
-        }
-        node = processor
-      }
-      if (!node) return
-      source.connect(node)
-      node.connect(sink)
+      teardown()
+      throw new MicCaptureError('no-audio', 'No sound is coming from the microphone.')
     },
     stop() {
       stopped = true
-      if (node) {
-        node.disconnect()
-        if ('port' in node) node.port.onmessage = null
-        else node.onaudioprocess = null
-      }
-      sink?.disconnect()
-      stream?.getTracks().forEach((t) => t.stop())
-      ctx?.close().catch(() => {})
-      stream = null
-      ctx = null
-      node = null
-      sink = null
+      onFirstAudio = null
+      teardown()
     },
   }
 }

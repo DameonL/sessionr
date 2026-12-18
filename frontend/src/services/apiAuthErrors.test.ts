@@ -183,4 +183,12 @@ describe('authenticated Public API calls', () => {
 
     await expect(matchTune([60, 62, 64])).rejects.toThrow(/could not be completed/i)
   })
+
+  it('still sends matchTune while the API is marked offline, so a retry can reach a warmed-up API', async () => {
+    isApiOffline.value = true
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => '{"candidates":[]}' } as Response)
+
+    await expect(matchTune([60, 62, 64])).resolves.toEqual({ candidates: [] })
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/tunes/match')
+  })
 })

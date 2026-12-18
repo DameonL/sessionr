@@ -103,7 +103,19 @@ function markApiOfflineAndScheduleRetry(): void {
   }
 }
 
-async function doFetch<T>(base: string, path: string, init?: RequestInit, isRetry = false, opts?: { skipOfflineQueue?: boolean; withAuth?: boolean; timeoutMs?: number }): Promise<T> {
+interface FetchOptions {
+  skipOfflineQueue?: boolean
+  withAuth?: boolean
+  timeoutMs?: number
+  /**
+   * Send the request even while the API is marked offline. For a request the user is waiting on
+   * right now and can retry: the latch exists to spare background calls a fetch that will fail,
+   * but it is only re-checked every couple of minutes, and a cold start is enough to set it.
+   */
+  ignoreOfflineLatch?: boolean
+}
+
+async function doFetch<T>(base: string, path: string, init?: RequestInit, isRetry = false, opts?: FetchOptions): Promise<T> {
   const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base
   const cleanPath = path.startsWith('/') ? path : `/${path}`
   const url = `${cleanBase}${cleanPath}`
@@ -164,7 +176,7 @@ async function doFetch<T>(base: string, path: string, init?: RequestInit, isRetr
   // Skip straight to the offline path rather than waiting on a fetch that's
   // certain to fail — navigator.onLine is false only when the browser is
   // confident there's no connectivity at all. Also check isApiOffline.
-  const isOffline = knownOffline || (isApiOffline.value && !isUsersMeCheck)
+  const isOffline = knownOffline || (isApiOffline.value && !isUsersMeCheck && !opts?.ignoreOfflineLatch)
 
   let res: Response
   if (!isOffline) {
@@ -223,6 +235,10 @@ async function doFetch<T>(base: string, path: string, init?: RequestInit, isRetr
 
   if (method === 'GET') {
     void cachePutResponse(url, data)
+  }
+  // A request that went through despite the offline latch has just shown the API is back.
+  if (opts?.ignoreOfflineLatch && isApiOffline.value) {
+    void checkUsersMeHealth()
   }
   return data
 }
@@ -380,7 +396,7 @@ export const apiFetch = <T>(path: string, init?: RequestInit, opts?: { skipOffli
 export const apiFetchPublic = <T>(
   path: string,
   init?: RequestInit,
-  opts?: { skipOfflineQueue?: boolean; timeoutMs?: number },
+  opts?: Omit<FetchOptions, 'withAuth'>,
 ) => doFetch<T>(PUBLIC_API_BASE, path, init, false, opts)
 
 /**
@@ -760,7 +776,7 @@ export const matchTune = (notes: number[]) =>
   apiFetchPublic<TuneMatchResult>(
     '/tunes/match',
     { method: 'POST', body: JSON.stringify({ notes }) },
-    { skipOfflineQueue: true, timeoutMs: 45000 },
+    { skipOfflineQueue: true, timeoutMs: 45000, ignoreOfflineLatch: true },
   )
 
 export const voteTuneSetting = (settingId: string, value: number) =>

@@ -108,6 +108,6 @@ export default defineConfig({
     // at module scope, so they cannot even be imported in a bare node environment.
     environment: 'jsdom',
     globals: true,
-    include: ['src/**/*.test.ts', 'plugins/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'plugins/**/*.test.ts'],
   },
 })
